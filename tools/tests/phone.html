@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Phone-width view</title>
+<!-- Used by the automated checks: shows one page of the site in a frame as wide as a phone.
+     Address:  /__test/phone.html?u=/shop/&w=390  -->
+<style>
+  html, body { margin: 0; background: #8d8791; }
+  iframe { display: block; width: 390px; height: 100vh; margin: 0 auto; border: 0; background: #fff; }
+</style>
+<iframe id="frame" title="Page under test"></iframe>
+<script>
+  (function () {
+    var query = new URLSearchParams(location.search);
+    var frame = document.getElementById('frame');
+    var width = parseInt(query.get('w'), 10);
+    if (width >= 280 && width <= 1200) frame.style.width = width + 'px';
+    var target = query.get('u') || '/';
+    // Only pages of this same site may be shown.
+    if (target.charAt(0) !== '/' || target.charAt(1) === '/') target = '/';
+    frame.src = target;
+  })();
+</script>

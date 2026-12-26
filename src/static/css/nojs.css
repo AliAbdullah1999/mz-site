@@ -1,0 +1,54 @@
+/* Loaded only when JavaScript is switched off (see the <noscript> line in src/layout.html).
+   It turns the parts that need JavaScript into plain versions that work without it. */
+
+/* Phone menu: no button, the links sit in a plain row under the logo. */
+@media (max-width: 899px) {
+  .nav-toggle { display: none; }
+
+  /* The row of links goes on a second line under the logo. */
+  .site-header__inner { flex-wrap: wrap; }
+
+  .nav {
+    position: static;
+    order: 5;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    width: 100%;
+    max-height: none;
+    padding: 0 0 14px;
+    overflow: visible;
+    border: 0;
+  }
+
+  .nav a:not(.btn) {
+    padding: 10px 0;
+    border-bottom: 0;
+    color: var(--on-dark);
+    font: 500 0.76rem/1 var(--sans);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+
+  .nav a[aria-current='page'],
+  .nav a.is-section {
+    color: var(--ivory);
+    font-style: normal;
+  }
+
+  .nav__wa { display: none; }
+}
+
+/* Size buttons cannot update the pack details, so the size table and the size guide do that job. */
+.product__pick,
+.product__pack { display: none; }
+
+/* Design page: show every photo, one under the other, instead of the picker. */
+.pd__stage picture[hidden] { display: contents !important; }
+.pd__stage picture + picture img { margin-top: 14px; }
+.pd__thumbs { display: none; }
+
+/* "Privacy preferences" opens a panel that needs JavaScript. Without JavaScript
+   no analytics or advertising code can run at all, so there is nothing to choose. */
+.js-only { display: none; }

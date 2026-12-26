@@ -1,0 +1,62 @@
+<!--
+This page is the pattern for every design. The build makes one copy of it for
+each product in src/data/shop.json, so there is nothing to edit here when you
+add a design or change a price.
+-->
+    <section class="section section--tight">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="{{home}}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="{{root}}shop/">Shop</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Design {{p_number}}</span>
+        </nav>
+        <div class="pd" data-product="{{p_id}}">
+          <div class="pd__gallery">
+            <div class="pd__stage">
+{{{p_slides}}}
+            </div>
+            <div class="pd__thumbs">
+{{{p_thumbs}}}
+            </div>
+          </div>
+          <div class="pd__info">
+            <p class="eyebrow">Design {{p_number}}</p>
+            <h1>{{p_title}}</h1>
+{{{p_description}}}
+            <fieldset class="product__pick">
+              <legend>Choose your size</legend>
+              <div class="chips">
+{{{p_chips}}}
+              </div>
+            </fieldset>
+            <p class="product__pack" data-pack aria-live="polite">Choose a size to see what is in the pack.</p>
+            <p class="pd__price" data-price>{{p_price}}</p>
+            <a class="btn pd__order" data-order data-wa="product-page" href="{{p_order}}" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> Order on WhatsApp
+            </a>
+            <p class="pd__note">We reply on WhatsApp to confirm your design, size and price.</p>
+
+            <div class="pd__details">
+              <h2>Sizes and what is in the pack</h2>
+{{{size_table}}}
+              <p>Each pillow cover is 45 × 70 cm with a 12 cm flap. The size is printed on every pack. Pack label: Nishat Bedlinen Premium by Nosha, Design {{p_number}}.</p>
+              <p>Not sure about the size? <a href="{{root}}shop/#sizes">See the size guide</a>, read <a href="{{root}}blog/how-to-choose-the-right-bedsheet-size/">how to choose the right bedsheet size</a> or <a href="{{wa_general}}" target="_blank" rel="noopener" data-wa="product-help">ask us on WhatsApp</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--white">
+      <div class="wrap">
+        <div class="head">
+          <p class="eyebrow">More Designs</p>
+          <h2>You may also <em>like.</em></h2>
+        </div>
+        <ul class="products products--three">
+{{{p_others}}}
+        </ul>
+      </div>
+    </section>

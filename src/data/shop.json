@@ -1,0 +1,94 @@
+{
+  "messages": {
+    "general": "Assalam o Alaikum! I have a question about your bedsheet sets.",
+    "order": "Assalam o Alaikum! I would like to order a bedsheet set.\n\nDesign: \nSize: ",
+    "stock": "Assalam o Alaikum! What do you have in the shop right now?",
+    "orderIntro": "Assalam o Alaikum! I would like to order:",
+    "askIntro": "Assalam o Alaikum! I would like to ask about:"
+  },
+
+  "sizes": [
+    { "id": "single", "name": "Single (Pair)", "width": 150, "sheet": "150 x 240 cm", "pack": "2 flat sheets + 2 pillow covers" },
+    { "id": "double", "name": "Double", "width": 230, "sheet": "230 x 240 cm", "pack": "1 flat sheet + 2 pillow covers" },
+    { "id": "king", "name": "King", "width": 250, "sheet": "250 x 240 cm", "pack": "1 flat sheet + 2 pillow covers" },
+    { "id": "superking", "name": "Super King", "width": 270, "sheet": "270 x 240 cm", "pack": "1 flat sheet + 2 pillow covers" }
+  ],
+
+  "products": [
+    {
+      "id": "design-1047",
+      "number": "1047",
+      "slug": "beige-palm-leaf-bedsheet-set",
+      "name": "Beige Palm Leaf",
+      "title": "Beige Palm Leaf Printed Bedsheet Set",
+      "metaDescription": "Design 1047: a beige printed bedsheet set with purple palm leaves and white ferns. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
+      "description": [
+        "A warm beige bedsheet set printed with purple palm leaves and white ferns. The pillow covers and the fold at the top carry a smaller scattered leaf print, and a plain beige border runs along the foot of the bed.",
+        "Beige is easy to live with. It sits comfortably beside wooden furniture and cream or white walls, and the purple leaves give the room one clear accent colour to pick up in a cushion or a curtain."
+      ],
+      "images": [
+        { "file": "design-1047-bed", "alt": "Beige Palm Leaf bedsheet set on a bed: purple palm leaves and white ferns on a beige ground" },
+        { "file": "design-1047", "alt": "Design 1047 in its pack, with the size list printed on the label" }
+      ],
+      "prices": { "single": null, "double": null, "king": null, "superking": null }
+    },
+    {
+      "id": "design-1050",
+      "number": "1050",
+      "slug": "sage-green-floral-bedsheet-set",
+      "name": "Sage Green Floral",
+      "title": "Sage Green Floral Printed Bedsheet Set",
+      "metaDescription": "Design 1050: a sage green printed bedsheet set with large white blossoms. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
+      "description": [
+        "A soft sage green bedsheet set covered in large white blossoms with fine outlines. The pillow covers and the fold at the top use a smaller floral print, and the border at the foot of the bed is a quiet green-on-green flower pattern.",
+        "Green and white is a calm pairing for a bedroom. It works well with light walls and natural textures such as cane, jute and pale wood."
+      ],
+      "images": [
+        { "file": "design-1050-bed", "alt": "Sage Green Floral bedsheet set on a bed: large white blossoms on a sage green ground" },
+        { "file": "design-1050", "alt": "Design 1050 in its pack, with the size list printed on the label" }
+      ],
+      "prices": { "single": null, "double": null, "king": null, "superking": null }
+    },
+    {
+      "id": "design-1051",
+      "number": "1051",
+      "slug": "purple-rose-stripe-bedsheet-set",
+      "name": "Purple Rose Stripe",
+      "title": "Purple Rose Stripe Printed Bedsheet Set",
+      "metaDescription": "Design 1051: a printed bedsheet set with purple and lilac roses on white, framed by plum and lilac stripes. Four sizes, with 2 pillow covers. Order on WhatsApp.",
+      "description": [
+        "A white bedsheet set filled with purple and lilac roses. Stripes in plum, lilac, beige and white run across the pillow covers, the fold at the top and the border at the foot of the bed, framing the flowers.",
+        "Roses and stripes together make the bed the main feature of the room, so this design suits plain walls and simple furniture."
+      ],
+      "images": [
+        { "file": "design-1051-bed", "alt": "Purple Rose Stripe bedsheet set on a bed: purple and lilac roses on white with plum and lilac stripes" },
+        { "file": "design-1051", "alt": "Design 1051 in its pack, with the size list printed on the label" }
+      ],
+      "prices": { "single": null, "double": null, "king": null, "superking": null }
+    },
+    {
+      "id": "design-1052",
+      "number": "1052",
+      "slug": "grey-floral-lattice-bedsheet-set",
+      "name": "Grey Floral Lattice",
+      "title": "Grey Floral Lattice Printed Bedsheet Set",
+      "metaDescription": "Design 1052: a printed bedsheet set with grey, lilac and mustard flowers over a woven lattice pattern. Four sizes, with 2 pillow covers. Order on WhatsApp.",
+      "description": [
+        "A bedsheet set with flowers in grey, white, lilac and mustard on a pale grey ground. A woven lattice pattern covers the pillow covers, the fold at the top and the lower part of the sheet, with single flowers scattered across it.",
+        "Grey with a touch of mustard looks at home in a modern room. It pairs well with white, charcoal or pale wood, and a mustard or grey cushion ties the bed to the rest of the room."
+      ],
+      "images": [
+        { "file": "design-1052-bed", "alt": "Grey Floral Lattice bedsheet set on a bed: grey, lilac and mustard flowers over a woven lattice pattern" },
+        { "file": "design-1052", "alt": "Design 1052 in its pack, with the size list printed on the label" }
+      ],
+      "prices": { "single": null, "double": null, "king": null, "superking": null }
+    }
+  ],
+
+  "mattressCovers": [
+    { "name": "Printed Mattress Cover - Design 1", "image": "mattress-cover-1", "alt": "Printed mattress cover, design 1: pink with a small floral print", "price": null },
+    { "name": "Printed Mattress Cover - Design 2", "image": "mattress-cover-2", "alt": "Printed mattress cover, design 2: white with small red flowers", "price": null },
+    { "name": "Printed Mattress Cover - Design 3", "image": "mattress-cover-3", "alt": "Printed mattress cover, design 3: taupe with large cream lilies", "price": null },
+    { "name": "Printed Mattress Cover - Design 4", "image": "mattress-cover-4", "alt": "Printed mattress cover, design 4: yellow with a patterned border", "price": null }
+  ]
+}

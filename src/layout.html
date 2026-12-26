@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+{{{head_seo}}}
+  <meta name="theme-color" content="#290b32">
+  <link rel="icon" type="image/png" href="{{root}}images/favicon.png">
+  <link rel="apple-touch-icon" href="{{root}}images/apple-touch-icon.png">
+  <link rel="preload" href="{{root}}fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{root}}fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+{{{head_preload}}}  <link rel="stylesheet" href="{{root}}css/site.css?v={{v_css}}">
+  <noscript><link rel="stylesheet" href="{{root}}css/nojs.css?v={{v_nojs}}"></noscript>
+{{{head_jsonld}}}</head>
+<body>
+{{> sprite}}
+  <a class="skip" href="#main">Skip to content</a>
+
+{{> header}}
+
+  <main id="main">
+{{{content}}}
+  </main>
+
+{{> footer}}
+
+  <a class="float" href="{{wa_order}}" target="_blank" rel="noopener" data-wa="floating-button" aria-label="Order on WhatsApp">
+    <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg>
+  </a>
+
+  <script src="{{root}}js/data.js?v={{v_data}}" defer></script>
+  <script src="{{root}}js/privacy.js?v={{v_privacy}}" defer></script>
+  <script src="{{root}}js/site.js?v={{v_site}}" defer></script>
+</body>
+</html>

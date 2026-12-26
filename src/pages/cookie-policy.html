@@ -1,0 +1,72 @@
+<!--
+path: /cookie-policy/
+title: Cookie Policy | MZ Bedding Store
+description: What the MZ Bedding Store website stores in your browser, why, for how long, and how to change your choice about analytics and advertising cookies.
+nav: none
+crumb: Cookie Policy
+-->
+    <article class="article">
+      <header class="article__head">
+        <div class="wrap wrap--narrow">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="{{home}}">Home</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Cookie Policy</span>
+          </nav>
+          <p class="eyebrow">Your Privacy</p>
+          <h1>Cookie Policy</h1>
+          <p class="article__meta">Last updated <time datetime="{{policies_updated}}">{{policies_updated_long}}</time></p>
+        </div>
+      </header>
+      <div class="wrap wrap--narrow prose">
+        <p class="lead">This page lists what this website stores in your browser, why, and for how long. It also shows you how to change your choice.</p>
+
+        <h2>What cookies are</h2>
+        <p>A cookie is a small piece of text that a website saves in your browser. The browser sends it back on later visits, so the website can remember something about you. Browsers also offer a similar place to keep small notes, called local storage. In this policy, "cookies" covers both.</p>
+
+        <h2>Your choice comes first</h2>
+        <p>This website sorts what it stores into three groups: essential, analytics and advertising. Analytics and advertising are always off until you say yes. Nothing is ticked for you in advance, and "Reject" is as easy to press as "Accept". The website works the same whichever you choose.</p>
+        <p class="js-only"><button type="button" class="btn btn--line btn--sm" data-privacy-open>Open privacy preferences</button></p>
+
+        <h2>What this website stores</h2>
+
+        <h3>Essential</h3>
+{{#if uses_optional}}
+        <p>One item: your privacy choice. When you press "Accept", "Reject" or "Save my choices", the website saves your answer in your browser's local storage under the name <code>mz-consent</code>. It holds only your yes or no for each group and the date you chose. It stays on your device, it is not sent to us or to anyone else, and it is kept for {{consent_days}} days. After that the website asks again.</p>
+        <p>Without it, the website would have to ask you on every page.</p>
+{{else}}
+        <p>Nothing at the moment. The only essential item this website can store is your privacy choice, under the name <code>mz-consent</code>. Because no analytics or advertising is in use, there is no choice to remember, so nothing is saved.</p>
+{{/if}}
+
+        <h3>Analytics</h3>
+{{#if uses_analytics}}
+        <p>Used only if you agree. Google Analytics sets cookies whose names begin with <code>_ga</code>. They let Google Analytics tell one visitor from another, so that we can count visits and see which pages are useful. Google states that the main <code>_ga</code> cookie lasts for 2 years.</p>
+        <p>Until you agree, the Google Analytics code is not loaded at all, so it cannot set or read anything.</p>
+{{else}}
+        <p>Not in use. No analytics code is loaded and no analytics cookies are set.</p>
+{{/if}}
+
+        <h3>Advertising</h3>
+{{#if uses_ads}}
+        <p>Used only if you agree. Google AdSense uses cookies to show advertisements, to limit how often you see the same one, and to measure them. Some are saved under this website's own address, for example <code>__gads</code>, which Google states lasts for 13 months. Others are saved under Google's own advertising addresses, for example <code>IDE</code>, which Google states lasts for 13 months in the European Economic Area, Switzerland and the United Kingdom, and 24 months everywhere else.</p>
+        <p>Until you agree, the AdSense code is not loaded at all, and no advertisements are shown to you.</p>
+{{else}}
+        <p>Not in use. No advertising code is loaded and no advertising cookies are set.</p>
+{{/if}}
+
+        <p>Google keeps the full and current list of its cookies, and how long each one lasts, at <a href="https://policies.google.com/technologies/cookies" target="_blank" rel="noopener">policies.google.com/technologies/cookies</a>.</p>
+
+        <h2>WhatsApp links</h2>
+        <p>The WhatsApp buttons on this website are ordinary links. They do not load anything from WhatsApp while you are reading our pages. When you press one, you leave this website and open WhatsApp, where WhatsApp's own cookie and privacy rules apply.</p>
+
+        <h2>How to change your choice</h2>
+        <ul>
+          <li>Press "Privacy preferences" at the bottom of any page, change the ticks and press "Save my choices".</li>
+          <li>Or clear this website's cookies and site data in your browser's settings. Your saved choice is removed with them, so the website will ask you again.</li>
+        </ul>
+        <p>If you withdraw your agreement, the website deletes the Google cookies saved under its own address and reloads the page, so that the Google code stops running. Cookies that Google saved under its own addresses cannot be deleted by this website. You can remove those in your browser's settings, and you can manage advertising preferences at <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google's Ads Settings</a>.</p>
+
+        <h2>More information</h2>
+        <p>Our <a href="{{root}}privacy-policy/">Privacy Policy</a> explains what information the website and the shop receive and what it is used for. If you have a question, <a href="{{wa_general}}" target="_blank" rel="noopener" data-wa="policy">ask us on WhatsApp</a>.</p>
+      </div>
+    </article>

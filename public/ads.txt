@@ -1,0 +1,9 @@
+# ads.txt for MZ Bedding Store
+# This file tells advertising systems who is allowed to sell advertising space on this website.
+#
+# No advertising account is connected yet, so the list is empty on purpose.
+#
+# When Google AdSense gives you a publisher ID, do not type it here. Put it in
+# site.config.json ("publisherId") and run build.bat. The build then writes the
+# one line Google asks for. In your AdSense account it is shown under Sites > ads.txt
+# and has this shape:   google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

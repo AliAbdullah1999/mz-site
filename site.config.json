@@ -1,0 +1,52 @@
+{
+  "_readme": "Settings for the whole website. Change a value, save the file, then run build.bat. Each setting is explained in README.md under 'Settings'. None of these values is a secret.",
+
+  "siteUrl": "",
+
+  "siteName": "MZ Bedding Store",
+  "slogan": "Sleep in Elegance.",
+
+  "business": {
+    "legalName": "",
+    "email": "",
+    "whatsapp": "923117464641",
+    "whatsappDisplay": "+92 311 7464641",
+    "streetAddress": "Mukhtar Ultra Sound Clinic, Doctors Road",
+    "locality": "Shorkot City",
+    "region": "Punjab",
+    "country": "Pakistan",
+    "countryCode": "PK",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Doctors+Road+Shorkot+City+Pakistan",
+    "mapsLabel": "Open Google Maps",
+    "mapsIsExactShopPin": false
+  },
+
+  "verification": {
+    "googleSearchConsole": "",
+    "bingWebmaster": ""
+  },
+
+  "analytics": {
+    "ga4MeasurementId": "",
+    "gtmContainerId": ""
+  },
+
+  "adsense": {
+    "publisherId": "",
+    "showAds": false,
+    "slots": {
+      "home-mid": "",
+      "shop-after-collection": "",
+      "article-end": ""
+    }
+  },
+
+  "consent": {
+    "askAgainAfterDays": 180
+  },
+
+  "legal": {
+    "hostingCompany": "",
+    "policiesLastUpdated": "2026-12-26"
+  }
+}

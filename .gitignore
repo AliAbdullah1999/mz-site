@@ -1,0 +1,36 @@
+# Files Git should leave out of the repository.
+
+# Private settings. Real values never go online; .env.example (no real values) does.
+.env
+.env.*
+!.env.example
+
+# Anything that looks like a key, password file or certificate
+*.pem
+*.key
+*.pfx
+*.p12
+secrets.*
+credentials.*
+
+# Windows and Mac clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+$RECYCLE.BIN/
+
+# Editor and tool folders
+.vscode/
+.idea/
+.claude/
+
+# Temporary and backup files
+*.log
+*.tmp
+*.bak
+*.orig
+~$*
+mz-site-test-*/
+
+# Note: the "public" folder IS kept in Git on purpose. The site is built on this
+# computer (build.bat), and the web host publishes the "public" folder as it is.
