@@ -473,24 +473,26 @@ function Get-Breadcrumbs($trail) {
 
 function Get-BusinessNode {
   $node = [ordered]@{
-    '@type'   = 'HomeGoodsStore'
+    '@type'   = 'OnlineStore'
     '@id'     = "$siteUrl/#business"
     name      = $config.siteName
     url       = "$siteUrl/"
     slogan    = $config.slogan
-    description = 'A bedsheet shop in Shorkot City, Pakistan, selling printed bedsheet sets in Single, Double, King and Super King. Orders are taken on WhatsApp.'
+    description = "A bedsheet shop based in $($business.locality), serving customers all over $($business.country). Printed bedsheet sets in Single, Double, King and Super King. Orders are taken on WhatsApp."
     image     = "$siteUrl/images/og-home.jpg"
     logo      = "$siteUrl/images/logo-144.jpg"
     telephone = "+$whatsapp"
     address   = [ordered]@{
       '@type'         = 'PostalAddress'
-      streetAddress   = $business.streetAddress
       addressLocality = $business.locality
       addressRegion   = $business.region
       addressCountry  = $business.countryCode
     }
+    areaServed = [ordered]@{ '@type' = 'Country'; name = $business.country }
     contactPoint = [ordered]@{ '@type' = 'ContactPoint'; telephone = "+$whatsapp"; contactType = 'customer service' }
   }
+  # A street address is given only when the settings have one (the shop has no walk-in address at present).
+  if (([string]$business.streetAddress).Trim()) { $node.address.streetAddress = ([string]$business.streetAddress).Trim() }
   if ($business.legalName) { $node.legalName = $business.legalName }
   if ($business.email) { $node.email = $business.email }
   if ($business.mapsIsExactShopPin -eq $true -and $mapsUrl) { $node.hasMap = $mapsUrl }

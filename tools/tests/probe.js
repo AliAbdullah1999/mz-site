@@ -825,8 +825,8 @@
       var hasPrice = !!product && MZ.sizes.some(function (size) { return priced(product.prices[size.id]); });
       var crumbs = all('.crumbs a, .crumbs [aria-current]').map(text);
       var expected;
-      if (path === '/') expected = ['HomeGoodsStore', 'WebSite'];
-      else if (path === '/contact/') expected = ['HomeGoodsStore'];
+      if (path === '/') expected = ['OnlineStore', 'WebSite'];
+      else if (path === '/contact/') expected = ['OnlineStore'];
       else if (path === '/shop/') expected = ['ItemList'];
       else if (product) expected = hasPrice ? ['Product'] : [];
       else if (doc.querySelector('article.article') && /^\/blog\/.+/.test(path)) expected = ['BlogPosting'];
@@ -859,12 +859,14 @@
       var body = text(doc.body);
       nodes.forEach(function (node) {
         var kind = node['@type'];
-        if (kind === 'HomeGoodsStore') {
+        if (kind === 'OnlineStore') {
           equal('structured data: shop name', node.name, 'MZ Bedding Store');
           equal('structured data: phone number is the WhatsApp number', String(node.telephone).replace(/\D/g, ''), NUMBER);
-          check('structured data: the address is the one shown on the page',
-            body.indexOf(node.address.streetAddress) >= 0 && body.indexOf(node.address.addressLocality) >= 0 && node.address.addressCountry === 'PK',
+          check('structured data: the city is the one shown on the page, and no street address is claimed',
+            node.address.streetAddress === undefined && body.indexOf(node.address.addressLocality) >= 0 && node.address.addressCountry === 'PK',
             JSON.stringify(node.address));
+          check('structured data: the area served is the one shown on the page',
+            node.areaServed && node.areaServed.name === 'Pakistan' && /all (over|of) Pakistan/.test(body), JSON.stringify(node.areaServed));
           check('structured data: the phone number is shown on the page', body.replace(/[\s+]/g, '').indexOf(NUMBER) >= 0);
           check('structured data: no map pin is claimed (the exact pin has not been confirmed)', node.hasMap === undefined);
         }
@@ -937,7 +939,9 @@
       need('A Small Shop. A Beautiful Vision.');
       need('Ready to Sleep in Elegance?');
       need('Sleep in Elegance.');
-      need('Mukhtar Ultra Sound Clinic, Doctors Road, Shorkot City');
+      need('based in Multan');
+      need('all over Pakistan');
+      check('the old Shorkot address is gone', !/Shorkot|Doctors Road|Mukhtar/i.test(text(doc.body)));
       need('+92 311 7464641');
       check('"Why Choose Us" has its four reasons', all('.reasons li').length === 4);
       equal('three guides are listed', all('.guides .guide').length, 3);
@@ -963,11 +967,10 @@
       need('WhatsApp is the quickest way to reach us. We answer every message ourselves.');
       need('+92 311 7464641');
       check('button "Open WhatsApp" goes to the shop\'s WhatsApp', button('Open WhatsApp').length === 1 && isShopLink(button('Open WhatsApp')[0].href));
-      need('Shorkot City, Pakistan');
-      equal('the address', text(doc.querySelector('.way address')), 'MZ Bedding StoreMukhtar Ultra Sound Clinic, Doctors Road,Shorkot City, Pakistan');
-      var map = all('.way a').filter(function (node) { return /google\.com\/maps|maps\.app\.goo\.gl/.test(node.href); })[0];
-      check('a Google Maps link is offered', !!map && map.href.indexOf('https://') === 0, map ? map.href : '');
-      check('the map link does not claim to be the exact shop pin', !!map && !/directions|get directions|our location on/i.test(text(map)), map ? text(map) : '');
+      need('Multan, Pakistan');
+      need('We are based in Multan and serve customers all over Pakistan.');
+      check('the old Shorkot address is gone', !/Shorkot|Doctors Road|Mukhtar/i.test(text(doc.body)));
+      check('no map link is offered (there is no shop address to point to)', all('a').every(function (node) { return !/google\.com\/maps|maps\.app\.goo\.gl/.test(node.href); }));
       equal('the form asks for name, design, size, quantity and message', all('#wa-form label').map(text).join(', '), 'Your name, Design, Bedsheet size, Quantity, Your message');
       equal('the design list', all('#f-design option').map(text).join(' | '), 'Not sure yet | Design 1047 - Beige Palm Leaf | Design 1050 - Sage Green Floral | Design 1051 - Purple Rose Stripe | Design 1052 - Grey Floral Lattice');
       equal('the size list', all('#f-size option').map(text).join(' | '), 'Not sure yet | Single (Pair) - 150 \u00d7 240 cm | Double - 230 \u00d7 240 cm | King - 250 \u00d7 240 cm | Super King - 270 \u00d7 240 cm');

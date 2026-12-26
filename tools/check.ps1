@@ -197,7 +197,7 @@ Add-ListCheck 'no settings file, script, backup or working file has slipped into
 foreach ($must in 'index.html', '404.html', 'robots.txt', 'ads.txt', '_headers', 'css\site.css', 'css\nojs.css', 'js\site.js', 'js\privacy.js', 'js\data.js', 'images\favicon.png') {
   Add-Check "the file $($must.Replace('\', '/')) is there" (Test-Path -LiteralPath (Join-Path $Root $must) -PathType Leaf)
 }
-$leftovers = @($pages.Values | Where-Object { $_.Html -match '\{\{|\}\}' } | ForEach-Object { $_.Path })
+$leftovers = @($pages.Values | Where-Object { $_.Html -match '\{\{' -or $_.Clean -match '\}\}' } | ForEach-Object { $_.Path })
 Add-ListCheck 'no page has an unfilled {{...}} placeholder left in it' $leftovers
 
 # ---------------------------------------------------------------- 2. what search engines read
@@ -468,8 +468,8 @@ foreach ($page in $pages.Values) {
   $isProduct = $path -match '^/shop/.+'
   $isArticle = $path -match '^/blog/.+'
   $want = @()
-  if ($path -eq '/') { $want = 'ContactPoint', 'HomeGoodsStore', 'PostalAddress', 'WebSite' }
-  elseif ($path -eq '/contact/') { $want = 'ContactPoint', 'HomeGoodsStore', 'PostalAddress' }
+  if ($path -eq '/') { $want = 'ContactPoint', 'Country', 'OnlineStore', 'PostalAddress', 'WebSite' }
+  elseif ($path -eq '/contact/') { $want = 'ContactPoint', 'Country', 'OnlineStore', 'PostalAddress' }
   elseif ($path -eq '/shop/') { $want = 'ItemList', 'ListItem' }
   elseif ($isArticle) { $want = 'BlogPosting', 'BreadcrumbList', 'ImageObject', 'ListItem', 'Organization' }
   $shown = $page.Clean -match 'class="crumbs"'
@@ -491,13 +491,14 @@ foreach ($page in $pages.Values) {
   }
   if ((@($types | Sort-Object) -join ' ') -ne (@($want | Sort-Object -Unique) -join ' ')) { $ldProblems += "$path has structured data of kinds '$($types -join ' ')' but should have '$(@($want | Sort-Object -Unique) -join ' ')'" }
 
-  foreach ($node in @($parsed | ForEach-Object { Find-Nodes $_ 'HomeGoodsStore' })) {
+  foreach ($node in @($parsed | ForEach-Object { Find-Nodes $_ 'OnlineStore' })) {
     $address = $node['address']
     $facts = [ordered]@{
       name = @($node['name'], [string]$config.siteName); telephone = @($node['telephone'], "+$whatsapp")
       street = @($address['streetAddress'], [string]$config.business.streetAddress); locality = @($address['addressLocality'], [string]$config.business.locality)
       region = @($address['addressRegion'], [string]$config.business.region); country = @($address['addressCountry'], [string]$config.business.countryCode)
     }
+    $facts.area = @([string]$node['areaServed']['name'], [string]$config.business.country)
     foreach ($key in $facts.Keys) { if ([string]$facts[$key][0] -cne $facts[$key][1]) { $ldFacts += "$path says $key is '$($facts[$key][0])', settings say '$($facts[$key][1])'" } }
     if ($node.ContainsKey('hasMap') -and $config.business.mapsIsExactShopPin -ne $true) { $ldFacts += "$path gives a map pin although the settings say the exact pin is not confirmed" }
   }
