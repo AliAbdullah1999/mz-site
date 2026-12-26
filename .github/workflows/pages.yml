@@ -8,6 +8,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Safety net: while the Pages setting is still "Deploy from a branch", GitHub runs its own
+  # job that publishes the whole project folder and the site shows 404. This publishes the
+  # right folder again straight after it. It does nothing once the setting is "GitHub Actions".
+  workflow_run:
+    workflows: ["pages-build-deployment", "pages build and deployment"]
+    types: [completed]
 
 permissions:
   contents: read
