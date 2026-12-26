@@ -1,5 +1,5 @@
 {
-    "builtAt":  "2026-12-26T11:07:14",
+    "builtAt":  "2026-12-26T12:09:23",
     "siteUrl":  "",
     "files":  {
                   "_headers":  "8705ca04968f3258af3cc68196e3fe390caacc6b180a9f4b0eff2a5e6461d362",
@@ -12,7 +12,7 @@
                   "blog/how-to-style-your-bedroom-with-printed-bedsheets/index.html":  "f382eab3aa28d53ba82e3f6b5184935aea9f0a177ae3070402dccea8d5e8a155",
                   "blog/index.html":  "9df11097072fbb7d59e9e9b360e51edc5a4ce358c8aacbff788ff5c2efbea242",
                   "blog/single-double-king-super-king-bedsheet-sizes/index.html":  "d5b2327c93e14432c42eeeb8ef8d325eed2aa8303225724033508b6f331bce32",
-                  "contact/index.html":  "72438228f79d19bd84bc19dc381eea05add3da4419c1b05e6c3b727f564ddde5",
+                  "contact/index.html":  "b0378d30e353ec1a603d96c81054f3240742fdfdae05d2e0a63805bf442f7679",
                   "cookie-policy/index.html":  "f61f56feaad86af17f270aeaacc85e7fd1da53f68ba8bf49c82c07a9ad307b9b",
                   "css/nojs.css":  "272ed918c9346c7dca6ee4475cc85543c7eccb449a77c54ab2d0dec976878d64",
                   "css/site.css":  "9a8adc3538e9d14382ae6f961dbec585bc20e2e77047709ee7c6d90ebe9c5b75",
@@ -108,17 +108,17 @@
                   "images/story-480.webp":  "4b2aa021534c9bc24591957862d42dfc41d3c979b1e1eae32ac5ea3ea8a49fa4",
                   "images/story-873.jpg":  "6e557b49a151c7380553d8929974f110f8f8157f6a39a7dfdecf99b9fdc843a3",
                   "images/story-873.webp":  "8ac6cbb55b814159387453047fd1d29ffd1a6f2cb313c00ebdb30d117c935458",
-                  "index.html":  "f273d3a7456947132a9e43840efabe09e7dfe61b5173617ab39f2df9e8290db0",
+                  "index.html":  "548df6fb79e53c8bcb9bf6dc46e365044e671582e976075bf9c4e18977af1af9",
                   "js/data.js":  "9c37f746b2683ce2df3c622ec07565a21865d63b5f9e16d60f1a8274c45b5ad1",
                   "js/privacy.js":  "7ea42bbffce03408cf0489911d79daef3324d2e75d4768cecac92af432a2db9c",
                   "js/site.js":  "d6cfef3d0c64c55ef1aee5e454477cf4b2fe429d1bb0b5d5e24716f2f743ee20",
                   "privacy-policy/index.html":  "7f7e22c23a98db93ef0e3a59d08b074932b0db76a0e1baec8cbeec51da649e4c",
                   "robots.txt":  "b9b0b4918c8a6ebaabac718181f7f51bfae91d0cc2e67c7e02e900c1920ef7d4",
-                  "shop/beige-palm-leaf-bedsheet-set/index.html":  "1a778bc11b28f0ff2a34efa7995f4da507ab6b713c1577138c5e64d437d71c07",
-                  "shop/grey-floral-lattice-bedsheet-set/index.html":  "3a65142ea43a10ab4c0b2a05c95e2ecc5040df6f25593ef8ae9aabbb72eadd9d",
+                  "shop/beige-palm-leaf-bedsheet-set/index.html":  "8f65896bb2ef008443af331ff7edf0f59d5840d28cf9790a4e0d878eabfbe27a",
+                  "shop/grey-floral-lattice-bedsheet-set/index.html":  "177fe7d8e66d975f5d702097900905266173224ff8edb918a210ce997203c74d",
                   "shop/index.html":  "89b56051578f906a336a30820ffb8087654000cc705f3579e50b4e574dd3d2e2",
-                  "shop/purple-rose-stripe-bedsheet-set/index.html":  "8cfc10be4b51fbaa34877cebae38f5558f24a7ecdfe11f7a00ff3779992095e2",
-                  "shop/sage-green-floral-bedsheet-set/index.html":  "852ec9bb71970884293884fba0d92a5c05141fb8bb338f54bb8b2b836226692b",
-                  "terms/index.html":  "3c33383c8de4e6d786f71e19b5d0042cc08a73152e86fea0a6a57c4e5cdf4a5c"
+                  "shop/purple-rose-stripe-bedsheet-set/index.html":  "9eb6889162d4f1d03b7b33f957d71a9f6c94d236795ca86ce8ab9023e8992982",
+                  "shop/sage-green-floral-bedsheet-set/index.html":  "28be150b46b2c9fde4e49f938a9bc813f4fbbcbc6f2fc3f9a2fa22b7d97d86f7",
+                  "terms/index.html":  "0fce916a6dff803ab7563bf26a557ca3082b55ad17b4f86bfe57682e6f4aca63"
               }
 }
