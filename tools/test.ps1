@@ -16,7 +16,8 @@
     - The browser is started so that it can reach this computer only. Nothing is sent to
       Google, WhatsApp or anyone else, and nothing on the internet is tested.
 
-  Run it with test.bat (about ten minutes). The result is printed, and saved in
+  Run it with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\test.ps1
+  The complete run takes about twenty minutes. The result is printed, and saved in
   docs\test-report.txt
 #>
 param(
@@ -164,6 +165,18 @@ function New-TestBuild([hashtable]$variant) {
   $output = (& $shell @arguments | Out-String)
   if ($LASTEXITCODE -ne 0) { throw "The test copy '$($variant.Name)' could not be built:`n$output" }
   return @{ Public = (Join-Path $folder 'public'); Config = $configPath; Data = $dataPath; Folder = $folder }
+}
+
+# The built shop data says which designs come in the four sizes, and which have one size and one price.
+# The two kinds of design page work differently, so tests are run on one of each.
+function Get-DesignPages([string]$public) {
+  $text = (Read-Utf8 (Join-Path $public 'js\data.js')).Trim()
+  $text = ($text -replace '^window\.MZ\s*=\s*', '') -replace ';\s*$', ''
+  $shop = $json.DeserializeObject($text)
+  $sized = @($shop['products'] | Where-Object { $_['sized'] } | ForEach-Object { '/' + $_['path'] })
+  $fixed = @($shop['products'] | Where-Object { -not $_['sized'] } | ForEach-Object { '/' + $_['path'] })
+  if (-not $sized.Count -or -not $fixed.Count) { throw 'The tests need at least one design that comes in sizes and one that has a single price.' }
+  return @{ Sized = $sized[0]; Fixed = $fixed[0] }
 }
 
 function Get-PagePaths([string]$public) {
@@ -385,7 +398,7 @@ function Add-Job($plan, [hashtable]$variant, [string]$test, [string]$path, [hash
   [void]$plan.Add($job)
 }
 
-function New-Plan([hashtable]$variant, [string[]]$pages) {
+function New-Plan([hashtable]$variant, [string[]]$pages, [hashtable]$designs) {
   $plan = New-Object System.Collections.ArrayList
   $flags = $variant.Flags -split '-'
   $name = $variant.Name
@@ -417,7 +430,12 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     Add-Job $plan $variant 'shop-order' '/shop/' $DESKTOP
     Add-Job $plan $variant 'shop-order' '/shop/' $PHONE
     foreach ($page in $products) { Add-Job $plan $variant 'product-page' $page $PHONE }
-    Add-Job $plan $variant 'product-page' $products[1] $DESKTOP
+    Add-Job $plan $variant 'product-page' $designs.Sized $DESKTOP
+    Add-Job $plan $variant 'product-page' $designs.Fixed $DESKTOP
+    Add-Job $plan $variant 'product-page' $designs.Sized $SMALL
+    Add-Job $plan $variant 'share-photo' $designs.Fixed $PHONE @{ x = 'share' }
+    Add-Job $plan $variant 'share-photo' $designs.Sized $PHONE @{ x = 'share' }
+    Add-Job $plan $variant 'share-photo' $designs.Sized $SMALL @{ x = 'share-caption-refused' }
     Add-Job $plan $variant 'form' '/contact/' $DESKTOP
     Add-Job $plan $variant 'form' '/contact/' $PHONE
     Add-Job $plan $variant 'form-popup-blocked' '/contact/' $PHONE @{ x = 'popup-blocked' }
@@ -428,10 +446,11 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     Add-Job $plan $variant 'privacy-off' '/' $DESKTOP
     Add-Job $plan $variant 'privacy-off' '/privacy-policy/' $PHONE
     Add-Job $plan $variant 'stale-choice' '/' $PHONE @{ seed = 'accept' }
-    Add-Job $plan $variant 'tracking' $products[0] $PHONE
+    Add-Job $plan $variant 'tracking' $designs.Fixed $PHONE
+    Add-Job $plan $variant 'tracking' $designs.Sized $PHONE
     Add-Job $plan $variant 'tracking' '/contact/' $PHONE
     Add-Job $plan $variant 'policy' '/' $DESKTOP
-    foreach ($page in '/', '/shop/', $products[0], '/contact/', $articles[0], '/blog/') {
+    foreach ($page in '/', '/shop/', $designs.Fixed, $designs.Sized, '/contact/', $articles[0], '/blog/') {
       Add-Job $plan $variant 'nojs' $page $PHONE
       Add-Job $plan $variant 'nojs' $page $DESKTOP
     }
@@ -455,7 +474,7 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     Add-Job $plan $variant 'consent-remembered' '/' $PHONE @{ x = 'accept'; google = $true }
     Add-Job $plan $variant 'consent-remembered' '/' $PHONE @{ x = 'reject' }
     Add-Job $plan $variant 'consent-withdraw' $products[0] $PHONE @{ seed = 'accept'; google = $true }
-    foreach ($page in $products[0], '/contact/', '/') { Add-Job $plan $variant 'tracking' $page $PHONE @{ seed = 'accept'; google = $true } }
+    foreach ($page in $designs.Fixed, $designs.Sized, '/contact/', '/') { Add-Job $plan $variant 'tracking' $page $PHONE @{ seed = 'accept'; google = $true } }
     Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ seed = 'reject' }
     Add-Job $plan $variant 'tracking' '/contact/' $PHONE @{ seed = 'reject' }
     Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ x = 'then-accept'; google = $true }
@@ -477,7 +496,8 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     Add-Job $plan $variant 'consent-saved' '/shop/' $PHONE @{ seed = 'accept'; google = $true }
     Add-Job $plan $variant 'consent-saved' '/shop/' $PHONE @{ seed = 'reject' }
     Add-Job $plan $variant 'consent-withdraw' '/' $PHONE @{ seed = 'accept'; google = $true }
-    Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ seed = 'accept'; google = $true }
+    Add-Job $plan $variant 'tracking' $designs.Fixed $PHONE @{ seed = 'accept'; google = $true }
+    Add-Job $plan $variant 'tracking' $designs.Sized $PHONE @{ seed = 'accept'; google = $true }
     Add-Job $plan $variant 'tracking' '/contact/' $PHONE @{ seed = 'accept'; google = $true }
     Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ x = 'then-accept'; google = $true }
     Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ seed = 'reject' }
@@ -530,6 +550,9 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     foreach ($page in '/', '/shop/', '/contact/') { Add-Job $plan $variant 'content' $page $PHONE }
     Add-Job $plan $variant 'shop-order' '/shop/' $PHONE
     foreach ($page in $products) { Add-Job $plan $variant 'product-page' $page $PHONE }
+    Add-Job $plan $variant 'product-page' $designs.Sized $DESKTOP
+    Add-Job $plan $variant 'product-page' $designs.Fixed $DESKTOP
+    Add-Job $plan $variant 'share-photo' $designs.Sized $PHONE @{ x = 'share' }
     Add-Job $plan $variant 'form' '/contact/' $PHONE
     Add-Job $plan $variant 'form-popup-blocked' '/contact/' $PHONE @{ x = 'popup-blocked' }
     Add-Job $plan $variant 'hostile-address' $hostile[0] $PHONE
@@ -543,7 +566,8 @@ function New-Plan([hashtable]$variant, [string[]]$pages) {
     foreach ($seed in 'reject', 'broken', 'expired') { Add-Job $plan $variant 'consent-saved' '/shop/' $PHONE @{ seed = $seed } }
     Add-Job $plan $variant 'consent-remembered' '/' $PHONE @{ x = 'accept'; google = $true }
     Add-Job $plan $variant 'consent-withdraw' '/' $PHONE @{ seed = 'accept'; google = $true }
-    Add-Job $plan $variant 'tracking' $products[0] $PHONE @{ seed = 'accept'; google = $true }
+    Add-Job $plan $variant 'tracking' $designs.Fixed $PHONE @{ seed = 'accept'; google = $true }
+    Add-Job $plan $variant 'tracking' $designs.Sized $PHONE @{ seed = 'accept'; google = $true }
     Add-Job $plan $variant 'tracking' '/contact/' $PHONE @{ seed = 'accept'; google = $true }
     Add-Job $plan $variant 'tracking' $products[0] $PHONE
     foreach ($page in '/', '/shop/', $articles[0]) {
@@ -654,7 +678,7 @@ function Add-JobNotes([hashtable]$variant, $job, $info, [string]$where) {
   foreach ($line in @($info['heldBackOnFirstScreen'])) { if ($line) { Add-Note 'Pictures on the first screen that wait before loading' "$tag : $line" } }
   if ($info.ContainsKey('adSitsBetween')) { Add-Note 'Where the advertisement sits' "$tag : $($info['adSitsBetween']); nearest link or button $($info['nearestButtonToAd']); floating button: $($info['floatStepsAside'])" }
   if ($info.ContainsKey('barHeight')) { Add-Note 'Privacy bar size' "$tag : $($info['barHeight'])px high, $($info['barShareOfScreen']) of the screen" }
-  if ($info.ContainsKey('longestLinkLength')) { Add-Note 'Order form' "$tag : longest possible WhatsApp link is $($info['longestLinkLength']) characters; design numbers that add up like a card number and are still let through: '$($info['designNumbersThatLookLikeACard'])'" }
+  if ($info.ContainsKey('longestLinkLength')) { Add-Note 'Order form' "$tag : longest possible WhatsApp link is $($info['longestLinkLength']) characters" }
   if ($job.t -eq 'facts' -and $info.ContainsKey('cls')) {
     $lcp = $info['lcp']
     $what = if ($lcp) { "$($lcp['what']) $(([string]$lcp['file']).Split('/')[-1])" } else { 'not reported' }
@@ -841,8 +865,8 @@ function Measure-Speed([string]$base, [string[]]$paths) {
       $run['bytes'] = $script:transferred
       $runs += , $run
     }
-    # Taps, on the last load: the menu button, a size, a small picture.
-    foreach ($selector in '#nav-toggle', '#nav-toggle', '.chip', '.pd__thumb[data-index="1"]', 'summary') { Invoke-Tap $selector }
+    # Taps, on the last load: the menu button, a size, a small picture, the shop's filters and its second page.
+    foreach ($selector in '#nav-toggle', '#nav-toggle', '.chip', '.qty__btn[data-step="1"]', '.pd__thumb[data-index="1"]', '#shop-more', '#shop-pages button[data-page="2"]', 'summary') { Invoke-Tap $selector }
     $taps = @($json.DeserializeObject((Get-PageValue 'JSON.stringify(window.__perf.taps)')))
     $sorted = @($runs | Sort-Object { [int]$_['p']['lcp']['ms'] })
     $middle = $sorted[1]
@@ -878,7 +902,8 @@ try {
     Write-Host "[$($variant.Name)] $($variant.About)" -ForegroundColor Cyan
     $build = New-TestBuild $variant
     $pages = Get-PagePaths $build.Public
-    $plan = @(New-Plan $variant $pages)
+    $designs = Get-DesignPages $build.Public
+    $plan = @(New-Plan $variant $pages $designs)
     if ($Tests) { $kinds = $Tests -split '\s*,\s*'; $plan = @($plan | Where-Object { $kinds -contains $_.t }) }
     if ($Limit -gt 0) { $plan = @($plan | Select-Object -First $Limit) }
 
@@ -923,7 +948,7 @@ try {
       if (-not $SkipSpeed) {
         Write-Host '  loading speed on a slow phone connection ' -NoNewline
         $chrome = Start-TestBrowser 'speed'
-        $product = @($pages | Where-Object { $_ -match '^/shop/.+' })[0]
+        $product = $designs.Sized   # this page has the size buttons and the small pictures that are tapped below
         $article = @($pages | Where-Object { $_ -match '^/blog/.+' })[0]
         $speed = Measure-Speed $strict.Base @('/', '/shop/', $product, '/contact/', '/blog/', $article)
         Stop-TestBrowser $chrome
@@ -959,7 +984,7 @@ Out-Line "Took:          $([Math]::Round(((Get-Date) - $startedAt).TotalMinutes,
 Out-Line "Browser:       $browserVersion (no window shown)"
 Out-Line 'Tested:        temporary copies of the site on this computer. The real site folder was not changed.'
 Out-Line 'Not tested:    the live website, WhatsApp itself, and Google''s own code (the test browser cannot reach'
-Out-Line '               any other computer, by design). Those are covered by the steps in docs\SETUP-GUIDE.md.'
+Out-Line '               any other computer, by design). Those are covered by "After publishing" in README.md.'
 Out-Line ''
 if ($failure) {
   Out-Line 'THE RUN DID NOT FINISH'
@@ -1019,7 +1044,7 @@ if ($speed.Count) {
   Out-Line ''
   Out-Line '  first = first text or picture painted; largest = largest content painted (middle of three);'
   Out-Line '  slowest = the slowest of the three; busy = time the page could not respond while loading;'
-  Out-Line '  tap = slowest answer to a tap on the menu button, a size, a small picture or a question.'
+  Out-Line '  tap = slowest answer to a tap on the menu button, a size, the quantity, a small picture, the shop''s filters, a page of designs or a question.'
 }
 
 foreach ($heading in $notes.Keys) {

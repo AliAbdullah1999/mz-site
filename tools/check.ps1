@@ -11,7 +11,8 @@
     - a file that should not be public, or something that looks like a password or key
     - a sitemap, robots.txt, ads.txt or security-header file that does not match the site
 
-  Run it with check.bat after build.bat. It changes nothing.
+  Run it after the build, with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\check.ps1
+  It changes nothing.
 #>
 param(
   [string]$Root = '',        # the folder to check (default: public)
@@ -27,7 +28,7 @@ $tools = $PSScriptRoot
 $project = Split-Path -Parent $tools
 if (-not $Root) { $Root = Join-Path $project 'public' }
 if (-not (Test-Path $Root -PathType Container)) {
-  Write-Host "Nothing to check yet: the folder $Root does not exist. Run build.bat first." -ForegroundColor Yellow
+  Write-Host "Nothing to check yet: the folder $Root does not exist. Run tools\build.ps1 first." -ForegroundColor Yellow
   exit 1
 }
 $Root = (Resolve-Path $Root).Path.TrimEnd('\')
@@ -64,15 +65,17 @@ $data = (Read-Text $dataPath) | ConvertFrom-Json
 
 $dataJs = Join-Path $Root 'js\data.js'
 if (-not (Test-Path $dataJs)) {
-  Write-Host "The folder $Root does not look like the built website (js\data.js is missing). Run build.bat first." -ForegroundColor Yellow
+  Write-Host "The folder $Root does not look like the built website (js\data.js is missing). Run tools\build.ps1 first." -ForegroundColor Yellow
   exit 1
 }
 $found = [regex]::Match((Read-Text $dataJs), '(?s)^\s*window\.MZ\s*=\s*(\{.*\})\s*;\s*$')
-if (-not $found.Success) { Write-Host 'js\data.js is not in the form the build writes. Run build.bat again.' -ForegroundColor Yellow; exit 1 }
+if (-not $found.Success) { Write-Host 'js\data.js is not in the form the build writes. Run tools\build.ps1 again.' -ForegroundColor Yellow; exit 1 }
 $built = $json.DeserializeObject($found.Groups[1].Value)
 
 $siteUrl = [string]$built['siteUrl']
 $live = [bool]$siteUrl
+# '/mz-site' when the site is kept in a folder of its host (https://name.github.io/mz-site). Otherwise empty.
+$siteFolder = if ($siteUrl -match '^https://[^/]+(/.+)$') { $Matches[1] } else { '' }
 $ga4 = [string]$built['config']['ga4']
 $gtm = [string]$built['config']['gtm']
 $adsClient = [string]$built['config']['adsClient']      # filled only while ads are switched on
@@ -98,7 +101,9 @@ function Get-Setting($fromFile, [string]$name) {
   if ($overrides.ContainsKey($name)) { return [string]$overrides[$name] }
   return [string]$fromFile
 }
-$wantSite = (Get-Setting $config.siteUrl 'MZ_SITE_URL').Trim().TrimEnd('/').ToLowerInvariant()
+$wantSite = (Get-Setting $config.siteUrl 'MZ_SITE_URL').Trim().TrimEnd('/')
+# The same tidying as tools\build.ps1: the host in small letters, a folder after it as typed.
+if ($wantSite -match '^(https://[^/]+)(/.*)?$') { $wantSite = $Matches[1].ToLowerInvariant() + [string]$Matches[2] }
 $wantGa4 = (Get-Setting $config.analytics.ga4MeasurementId 'MZ_GA4_ID').Trim()
 $wantGtm = (Get-Setting $config.analytics.gtmContainerId 'MZ_GTM_ID').Trim()
 $account = (Get-Setting $config.adsense.publisherId 'MZ_ADSENSE_PUBLISHER_ID').Trim()
@@ -115,7 +120,7 @@ if ($ga4 -ne $wantGa4) { $stale += "Google Analytics ID: built with '$ga4', sett
 if ($gtm -ne $wantGtm) { $stale += "Tag Manager ID: built with '$gtm', settings say '$wantGtm'" }
 if ($adsClient -ne $(if ($wantAdsOn) { $account } else { '' })) { $stale += "advertising: built with '$adsClient', settings say '$(if ($wantAdsOn) { $account } else { '' })'" }
 if ([string]$built['whatsapp'] -ne $whatsapp) { $stale += "WhatsApp number: built with '$($built['whatsapp'])', settings say '$whatsapp'" }
-Add-ListCheck 'the folder was built from the settings as they are now (if not: run build.bat again)' $stale
+Add-ListCheck 'the folder was built from the settings as they are now (if not: run tools\build.ps1 again)' $stale
 
 # ---------------------------------------------------------------- reading the pages
 
@@ -169,6 +174,11 @@ function Resolve-Link($page, [string]$href) {
   $href = $href.Trim()
   if ($href -match '^(mailto|tel):') { return @{ Kind = $Matches[1] -replace 'mailto', 'mail' } }
   if ($live -and ($href -eq $siteUrl -or $href.StartsWith("$siteUrl/"))) { $href = $href.Substring($siteUrl.Length); if (-not $href) { $href = '/' } }
+  elseif ($siteFolder -and $href.StartsWith('/') -and -not $href.StartsWith('//')) {
+    # The site is kept in a folder of its host, so a link from the top of the host must name that folder.
+    if ($href -ne $siteFolder -and -not $href.StartsWith("$siteFolder/")) { return @{ Kind = 'bad'; Why = "leaves the site's folder $siteFolder" } }
+    $href = $href.Substring($siteFolder.Length); if (-not $href) { $href = '/' }
+  }
   if ($href -match '^[a-zA-Z][a-zA-Z0-9+.\-]*:' -and $href -notmatch '^https?:') { return @{ Kind = 'bad' } }
   try { $uri = New-Object System.Uri((New-Object System.Uri("https://$fakeHost$($page.Dir)")), $href) } catch { return @{ Kind = 'bad' } }
   if ($uri.Host -ne $fakeHost) { return @{ Kind = 'outside'; Url = $uri.AbsoluteUri; Host = $uri.Host; Scheme = $uri.Scheme } }
@@ -360,7 +370,7 @@ foreach ($page in $pages.Values) {
       $href = $pair[1]
       if ($tag.Name -eq 'link' -and $tag.Attrs['rel'] -eq 'canonical') { continue }
       $target = Resolve-Link $page $href
-      if ($target.Kind -eq 'bad') { $dead += "$path -> $href (not an ordinary web address)"; continue }
+      if ($target.Kind -eq 'bad') { $dead += "$path -> $href ($(if ($target.Why) { $target.Why } else { 'not an ordinary web address' }))"; continue }
       if ($target.Kind -in 'mail', 'tel') { continue }
       if ($target.Kind -eq 'inside') {
         if ($path -eq '/404.html' -and -not $href.StartsWith('/') -and -not $href.StartsWith('#')) { $notRooted += "$href" }
@@ -475,8 +485,14 @@ foreach ($page in $pages.Values) {
   $shown = $page.Clean -match 'class="crumbs"'
   if (-not $isProduct -and -not $isArticle -and $shown) { $want = @($want) + 'BreadcrumbList', 'ListItem' }
   if ($isProduct) {
-    $product = @($data.products | Where-Object { $path -eq "/shop/$($_.slug)/" })[0]
-    $prices = @($data.sizes | ForEach-Object { $product.prices.($_.id) } | Where-Object { $null -ne $_ -and "$_" -match '^\d+(\.\d+)?$' -and [double]$_ -gt 0 })
+    # The page's address says which design it is. Its prices are read from the shop data, not from the built
+    # site: one price per size for a printed set, otherwise the design's own price or the price of its range.
+    $entry = @($built['products'] | Where-Object { $path -eq "/$($_['path'])" })[0]
+    $product = @($data.products | Where-Object { $entry -and $_.id -eq $entry['id'] })[0]
+    $range = @($data.ranges | Where-Object { $product -and $_.id -eq $product.range })[0]
+    if (-not $product -or -not $range) { $ldProblems += "$path is a design page, but the shop data has no design for it"; continue }
+    $candidates = if ($range.sized) { @($data.sizes | ForEach-Object { $product.prices.($_.id) }) } elseif ($null -ne $product.price) { @($product.price) } else { @($range.price) }
+    $prices = @($candidates | Where-Object { $null -ne $_ -and "$_" -match '^\d+(\.\d+)?$' -and [double]$_ -gt 0 })
     $want = 'BreadcrumbList', 'ListItem'
     if ($prices.Count -eq 1) { $want += 'Offer', 'Product' } elseif ($prices.Count -gt 1) { $want += 'AggregateOffer', 'Product' }
     $nodes = @($parsed | ForEach-Object { Find-Nodes $_ 'Product' })
@@ -486,7 +502,7 @@ foreach ($page in $pages.Values) {
       $said = if ($prices.Count -eq 1) { "$($offer['price'])" } else { "$($offer['lowPrice'])-$($offer['highPrice'])-$($offer['offerCount'])" }
       $real = if ($prices.Count -eq 1) { "$low" } else { "$low-$high-$($prices.Count)" }
       if ($said -ne $real -or $offer['priceCurrency'] -ne 'PKR') { $ldProblems += "$path structured data gives prices '$said $($offer['priceCurrency'])' but the shop data says '$real PKR'" }
-      if ([string]$nodes[0]['sku'] -ne [string]$product.number -or [string]$nodes[0]['name'] -ne [string]$product.title) { $ldProblems += "$path structured data names another product" }
+      if (-not ([string]$nodes[0]['name']).StartsWith([string]$product.name)) { $ldProblems += "$path structured data names another product" }
     }
   }
   if ((@($types | Sort-Object) -join ' ') -ne (@($want | Sort-Object -Unique) -join ' ')) { $ldProblems += "$path has structured data of kinds '$($types -join ' ')' but should have '$(@($want | Sort-Object -Unique) -join ' ')'" }

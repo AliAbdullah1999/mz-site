@@ -6,9 +6,10 @@
            src\pages, src\blog     (the text of each page and article)
            src\partials, src\layout.html, src\static
   Writes:  public\                 (the finished site: upload this folder)
-           build-manifest.json     (a fingerprint of every file, used by tools\verify-live.ps1)
+           build-manifest.json     (a fingerprint of every file, read by the next build and by tools\check.ps1)
 
-  Run it with build.bat. It never changes anything outside "public" and the manifest.
+  Run it with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
+  It never changes anything outside "public" and the manifest.
 
   The three settings below are only used by the automated checks.
 #>
@@ -174,11 +175,17 @@ function Get-Setting($fromFile, [string]$overrideName) {
 }
 
 $siteUrl = if ($PSBoundParameters.ContainsKey('SiteUrl')) { $SiteUrl } else { Get-Setting $config.siteUrl 'MZ_SITE_URL' }
-$siteUrl = $siteUrl.Trim().TrimEnd('/').ToLowerInvariant()
-if ($siteUrl -and $siteUrl -notmatch '^https://[a-z0-9]([a-z0-9\-\.]*[a-z0-9])?$') {
-  Stop-Build "The web address in site.config.json must look like https://www.example.com (https, no page name, no slash at the end). It is: $siteUrl"
+$siteUrl = $siteUrl.Trim().TrimEnd('/')
+# The name of the host is written in small letters. A folder after it is kept as typed, because
+# a free address such as https://name.github.io/mz-site tells capital and small letters apart.
+if ($siteUrl -match '^(?i)(https://[^/]+)(/.*)?$') { $siteUrl = $Matches[1].ToLowerInvariant() + [string]$Matches[2] }
+if ($siteUrl -and $siteUrl -cnotmatch '^https://[a-z0-9]([a-z0-9\-\.]*[a-z0-9])?(/[A-Za-z0-9][A-Za-z0-9\-\._]*)*$') {
+  Stop-Build "The web address in site.config.json must look like https://www.example.com or https://name.github.io/mz-site (https, no page name, no slash at the end). It is: $siteUrl"
 }
 $live = [bool]$siteUrl
+# '/mz-site' when the site is kept in a folder of its host, as on GitHub Pages before a domain is connected. Otherwise empty.
+$siteFolder = if ($siteUrl -match '^https://[^/]+(/.+)$') { $Matches[1] } else { '' }
+$siteHost = ($siteUrl -replace '^https://', '') -replace '/.*$', ''
 
 $ga4 = (Get-Setting $config.analytics.ga4MeasurementId 'MZ_GA4_ID').Trim()
 if ($ga4 -and $ga4 -cnotmatch '^G-[A-Z0-9]{4,}$') { Stop-Build "The Google Analytics ID should look like G-AB12CD34EF. It is: $ga4" }
@@ -228,28 +235,121 @@ try { $data = (Read-Text $dataFile) | ConvertFrom-Json }
 catch { Stop-Build "src\data\shop.json could not be read. Check for a missing comma or quote. ($($_.Exception.Message))" }
 
 $sizes = @($data.sizes)
+$ranges = @($data.ranges | Where-Object { $_ })
 $products = @($data.products)
+# The colours the shop page's "Colour" filter offers, in this order. Each design names one of them.
+$colours = @($data.colours | Where-Object { $_ } | ForEach-Object { [string]$_ })
+
+function ConvertTo-Slug([string]$text) {
+  return ($text.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+}
+
+# Fills in a value the shop data leaves out.
+function Set-Default($object, [string]$name, $value) {
+  if (-not $object.$name) { $object | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force }
+}
+
+function Join-Words([string[]]$words) {
+  if ($words.Count -lt 2) { return ($words -join '') }
+  return (($words[0..($words.Count - 2)] -join ', ') + ' and ' + $words[-1])
+}
+
+# A range is one kind of bedsheet: a fabric and what is sold together, with one price for every design
+# in it. The one range marked "sized" is different: its designs come in the four sizes, each with its own price.
+$rangeById = @{}
+foreach ($range in $ranges) {
+  foreach ($field in 'id', 'name', 'short', 'unit') {
+    if (-not $range.$field) { Stop-Build "A range in shop.json is missing '$field'." }
+  }
+  if ($range.id -cnotmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { Stop-Build "The range id '$($range.id)' may only use small letters, digits and single dashes." }
+  if ($rangeById.ContainsKey($range.id)) { Stop-Build "Two ranges share the id '$($range.id)'. Each must be different." }
+  if (-not $range.sized) {
+    if (-not $range.titleSuffix) { Stop-Build "The range '$($range.id)' in shop.json is missing 'titleSuffix' (the words that follow a design's name in its page heading)." }
+    if ($null -ne $range.price -and -not (Test-Price $range.price)) { Stop-Build "The price of the range '$($range.id)' must be a plain number or null. It is: $($range.price)" }
+  }
+  # The bed sizes the range is made for. A sized range comes in every size; any other range says which.
+  $sizeIds = @($sizes | ForEach-Object { $_.id })
+  if ($range.sized) { $range | Add-Member -NotePropertyName beds -NotePropertyValue $sizeIds -Force }
+  else {
+    $beds = @($range.beds | Where-Object { $_ })
+    if ($beds.Count -eq 0) { Stop-Build "The range '$($range.id)' in shop.json is missing 'beds': the bed sizes it is made for, such as [`"double`"]. The sizes are: $($sizeIds -join ', ')." }
+    foreach ($bed in $beds) {
+      if ($sizeIds -cnotcontains $bed) { Stop-Build "The range '$($range.id)' lists the bed size '$bed', which is not one of the sizes in shop.json ($($sizeIds -join ', '))." }
+    }
+    $range | Add-Member -NotePropertyName beds -NotePropertyValue $beds -Force
+  }
+  $rangeById[$range.id] = $range
+}
+
 $seenIds = @{}
 foreach ($product in $products) {
-  foreach ($field in 'id', 'number', 'slug', 'name', 'title', 'metaDescription') {
+  foreach ($field in 'id', 'range', 'name') {
     if (-not $product.$field) { Stop-Build "A product in shop.json is missing '$field'." }
   }
+  $range = $rangeById[[string]$product.range]
+  if (-not $range) { Stop-Build "The design '$($product.name)' names the range '$($product.range)', which is not under 'ranges' in shop.json." }
+  $sized = [bool]$range.sized
+  $product | Add-Member -NotePropertyName sized -NotePropertyValue $sized -Force
+  if (-not $product.colour) { Stop-Build "The design '$($product.name)' in shop.json is missing 'colour': its main colour, one of $($colours -join ', ')." }
+  if ($colours -cnotcontains [string]$product.colour) { Stop-Build "The design '$($product.name)' has the colour '$($product.colour)', which is not listed under 'colours' in shop.json ($($colours -join ', ')). Use one of those, or add the new colour to that list." }
+
+  if ($sized) {
+    foreach ($size in $sizes) {
+      $price = $product.prices.($size.id)
+      if ($null -ne $price -and -not (Test-Price $price)) { Stop-Build "The $($size.name) price of '$($product.name)' must be a plain number or null. It is: $price" }
+    }
+  }
+  else {
+    # One price: the design's own if it has one, otherwise the price of its range.
+    $own = $product.price
+    if ($null -ne $own -and -not (Test-Price $own)) { Stop-Build "The price of '$($product.name)' must be a plain number or null. It is: $own" }
+    $product | Add-Member -NotePropertyName price -NotePropertyValue $(if ($null -ne $own) { $own } else { $range.price }) -Force
+  }
+
+  # Whatever is not written out for a design is worked out from its name, its print and its range.
+  if (-not $product.description -and -not $product.print) { Stop-Build "The design '$($product.name)' needs 'print' (a few words on what the print shows) or a 'description'." }
+  Set-Default $product 'title' $(if ($sized) { "$($product.name) Printed Bedsheet Set" } else { "$($product.name) $($range.titleSuffix)" })
+  Set-Default $product 'slug' (ConvertTo-Slug $product.title)
+  Set-Default $product 'images' @([pscustomobject]@{ file = "$($product.id)-bed"; alt = "$($product.name) bedsheet on a bed: $($product.print)" })
+  if (-not $product.description) {
+    $sold = "It is sold as a $($range.unit)"
+    if ($range.pack) { $sold += ': ' + $range.pack.Substring(0, 1).ToLowerInvariant() + $range.pack.Substring(1) }
+    Set-Default $product 'description' @("$($product.name) is printed with $($product.print).", "$sold.")
+  }
+  if (-not $product.metaDescription) {
+    $meta = "$($product.name): $($product.print). $($range.unit)"
+    if (-not $sized -and (Test-Price $product.price)) { $meta += ', ' + (Format-Rupees $product.price) }
+    $meta += '.'
+    $delivery = " Delivery all over $($business.country)."
+    if (($meta + $delivery).Length -le 147) { $meta += $delivery }
+    Set-Default $product 'metaDescription' ($meta + ' Order on WhatsApp.')
+  }
+
   if ($product.slug -cnotmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { Stop-Build "The slug '$($product.slug)' may only use small letters, digits and single dashes." }
   foreach ($key in $product.id, $product.slug) {
     if ($seenIds.ContainsKey($key)) { Stop-Build "Two products share the id or slug '$key'. Each must be different." }
     $seenIds[$key] = $true
   }
-  foreach ($size in $sizes) {
-    $price = $product.prices.($size.id)
-    if ($null -ne $price -and -not (Test-Price $price)) { Stop-Build "The $($size.name) price of design $($product.number) must be a plain number or null. It is: $price" }
-  }
 }
+
+# The designs picked out for the home page and for the end of each article.
+$featured = @()
+foreach ($id in @($data.featured | Where-Object { $_ })) {
+  $match = $products | Where-Object { $_.id -eq $id }
+  if (-not $match) { Stop-Build "'featured' in shop.json lists the design '$id', which is not under 'products'." }
+  $featured += $match
+}
+if ($featured.Count -eq 0) { $featured = @($products | Select-Object -First 8) }
 
 function New-WaLink([string]$message) {
   return 'https://wa.me/' + $whatsapp + '?text=' + [System.Uri]::EscapeDataString($message)
 }
 
 function Get-PriceLabel($product) {
+  if (-not $product.sized) {
+    if (Test-Price $product.price) { return (Format-Rupees $product.price) }
+    return $NO_PRICE
+  }
   $set = @($sizes | ForEach-Object { $product.prices.($_.id) } | Where-Object { Test-Price $_ })
   if ($set.Count -eq 0) { return $NO_PRICE }
   $low = ($set | Measure-Object -Minimum).Minimum
@@ -258,8 +358,39 @@ function Get-PriceLabel($product) {
   return $prefix + (Format-Rupees $low)
 }
 
+# Every price a design can be sold at (one for most designs, up to four for a sized design).
+function Get-ProductPrices($product) {
+  if ($product.sized) { return @($sizes | ForEach-Object { $product.prices.($_.id) } | Where-Object { Test-Price $_ }) }
+  return @($product.price | Where-Object { Test-Price $_ })
+}
+
+function Get-RangeProducts($range) { return @($products | Where-Object { $_.range -eq $range.id }) }
+
+# The price shown beside a range: one amount when every design in it costs the same.
+function Get-RangePriceLabel($range) {
+  $set = @(Get-RangeProducts $range | ForEach-Object { Get-ProductPrices $_ })
+  if ($set.Count -eq 0) { return $NO_PRICE }
+  $low = ($set | Measure-Object -Minimum).Minimum
+  $high = ($set | Measure-Object -Maximum).Maximum
+  $prefix = if (-not $range.sized -and $low -eq $high) { '' } else { 'from ' }
+  return $prefix + (Format-Rupees $low)
+}
+
+# The order message as lines, before the page address is added. js/site.js writes the same lines.
+function Get-OrderLines($product) {
+  $lines = @($data.messages.orderIntro, '', "Design: $($product.name)")
+  if ($product.sized) { $lines += 'Size: not sure yet' }
+  else {
+    $lines += "Item: $($rangeById[$product.range].unit)"
+    if (Test-Price $product.price) { $lines += 'Price: ' + (Format-Rupees $product.price) }
+  }
+  return $lines
+}
+
+# The address at the end is what puts the photo in the chat: WhatsApp reads the design's page and
+# shows its preview picture above the message. It can only be added once the web address is known.
 function Get-OrderMessage($product) {
-  $lines = @($data.messages.orderIntro, '', "Design: $($product.number) ($($product.name))", 'Size: not sure yet')
+  $lines = @(Get-OrderLines $product)
   if ($live) { $lines += @('', "$siteUrl/shop/$($product.slug)/") }
   return ($lines -join "`n")
 }
@@ -279,7 +410,7 @@ $imageSets = @{}
 function Get-ImageSet([string]$base) {
   if ($imageSets.ContainsKey($base)) { return $imageSets[$base] }
   if (-not $imageIndex.ContainsKey($base) -or $imageIndex[$base].jpg.Count -eq 0) {
-    Stop-Build "The photo '$base' has no web copies in src\static\images. Put the original in src\photos and run images.bat."
+    Stop-Build "The photo '$base' has no web copies in src\static\images. Put the original in src\photos and run tools\images.ps1."
   }
   $widths = @($imageIndex[$base].jpg | Sort-Object)
   $largest = $widths[-1]
@@ -327,6 +458,16 @@ function New-HeroPicture([string]$alt, [string]$root) {
   return $html + '</picture>'
 }
 
+# The photograph behind a page's heading (shop, blog, contact). It is decoration, so it has no alt text.
+# On a phone it runs the full width; on a wide screen it fills the right-hand side behind the heading.
+# Below 900px the photograph lies under a dark wash from edge to edge, so the browser is told a narrower
+# width than the screen (60vw) and fetches a lighter copy: it is the largest thing on the first screen,
+# and on a slow phone connection its weight decides how soon the page looks finished.
+function New-BannerPicture([string]$base, [string]$root) {
+  if (-not $base) { return '' }
+  return '      <div class="pagehero__media">' + (New-Picture $base '' '(min-width: 1200px) 72vw, (min-width: 900px) 1100px, 60vw' $root @{ Eager = $true }) + '</div>'
+}
+
 # In an article or page,  {{picture file-name | what the picture shows}}  becomes a full <picture>.
 function Expand-Pictures([string]$text, [string]$root, [string]$where) {
   while ($true) {
@@ -341,18 +482,10 @@ function Expand-Pictures([string]$text, [string]$root, [string]$where) {
 
 # ---------------------------------------------------------------- pieces of pages
 
-$CARD_SIZES = @{
-  featured = '(min-width: 1000px) 290px, 46vw'
-  others   = '(min-width: 1000px) 390px, 46vw'
-  shop     = '(min-width: 1100px) 290px, (min-width: 640px) 46vw, 92vw'
-}
 $ICON_WA = '<svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg>'
-$ICON_ARROW = '<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>'
 # Keep this file in plain English letters and symbols only. Windows PowerShell misreads
-# other characters in a script file, so the two used here are written by their numbers.
-$DOT = [string][char]0x00B7      # the raised dot between size names
+# other characters in a script file, so the one used here is written by its number.
 $TIMES = [string][char]0x00D7    # the multiplication sign in "150 x 240 cm"
-$sizeNames = ($sizes | ForEach-Object { $_.name }) -join " $DOT "
 
 function Format-Times([string]$text) { return $text.Replace(' x ', " $TIMES ") }
 
@@ -362,49 +495,163 @@ function New-Chips($product) {
       }) -join "`n")
 }
 
-# $loading says how soon the photo is fetched: @{ Eager = $true } for the first card of a page that
-# opens with cards, @{ Soon = $true } for a card beside it, nothing for cards further down.
-function New-Card($product, [string]$kind, [string]$root, [hashtable]$loading = @{}) {
+# A card's photo sits in a square frame and is cropped to fill it, so a wide photo is drawn wider
+# than the frame. The browser is told that drawn width, so that it fetches a sharp enough copy.
+# In the shop the list of ranges sits beside the cards on a wide screen, so the cards are narrower there.
+function Get-CardSizes([string]$base, [string]$layout = '') {
+  $set = Get-ImageSet $base
+  $factor = [Math]::Max(1.0, $set.Width / $set.Height)
+  if ($layout -eq 'shop') {
+    return '(min-width: 1100px) {0}px, (min-width: 900px) {1}vw, (min-width: 700px) {2}vw, {3}vw' -f [int][Math]::Ceiling(291 * $factor), [int][Math]::Ceiling(23 * $factor), [int][Math]::Ceiling(31 * $factor), [int][Math]::Ceiling(46 * $factor)
+  }
+  return '(min-width: 1100px) {0}px, (min-width: 700px) {1}vw, {2}vw' -f [int][Math]::Ceiling(290 * $factor), [int][Math]::Ceiling(31 * $factor), [int][Math]::Ceiling(46 * $factor)
+}
+
+# One card for every place a design is listed: photo, name, price and one button.
+# A design with one price is ordered straight from the card. A sized design goes to its own page first,
+# because the size has to be chosen there.
+# $loading says how soon the photo is fetched: @{ Soon = $true } for a card near the top of a page,
+# nothing for cards further down. $layout is 'shop' for the cards on the shop page.
+function New-Card($product, [string]$root, [hashtable]$loading = @{}, [string]$layout = '') {
   $url = "${root}shop/$($product.slug)/"
   $name = ConvertTo-HtmlText $product.name
-  $label = ConvertTo-HtmlText "Design $($product.number), $($product.name)"
-  $picture = New-Picture $product.images[0].file $product.images[0].alt $CARD_SIZES[$kind] $root $loading
-  $html = @"
-          <li class="product" data-product="$(ConvertTo-HtmlText $product.id)">
-            <a class="product__media" href="$url" tabindex="-1">$picture</a>
-            <div class="product__body">
-              <p class="product__number">Design $(ConvertTo-HtmlText $product.number)</p>
-              <h3 class="product__name"><a href="$url">$name</a></h3>
-
-"@
-  if ($kind -eq 'shop') {
-    $html += @"
-              <p class="product__price" data-price>$(ConvertTo-HtmlText (Get-PriceLabel $product))</p>
-              <fieldset class="product__pick">
-                <legend>Choose your size</legend>
-                <div class="chips">
-$(New-Chips $product)
-                </div>
-              </fieldset>
-              <p class="product__pack" data-pack aria-live="polite">$NO_SIZE</p>
-              <div class="product__actions">
-                <a class="btn btn--block" data-order data-wa="shop-card" target="_blank" rel="noopener" href="$(ConvertTo-HtmlText (New-WaLink (Get-OrderMessage $product)))">$ICON_WA Order on WhatsApp</a>
-                <a class="link" href="$url" aria-label="View $label">View Design $ICON_ARROW</a>
-              </div>
-
-"@
+  $label = ConvertTo-HtmlText $product.name
+  $image = $product.images[0]
+  $picture = New-Picture $image.file $image.alt (Get-CardSizes $image.file $layout) $root $loading
+  $class = 'product'
+  if ($product.focus -match '^(left|right|top|bottom|lower)$') { $class += ' product--' + $product.focus }
+  # On the shop page a card also says what the filters go by: its colour, the bed sizes it is made for and its lowest price.
+  $facts = ''
+  if ($layout -eq 'shop') {
+    $lowest = @(Get-ProductPrices $product | Sort-Object)[0]
+    $facts = ' data-colour="{0}" data-beds="{1}" data-lowest="{2}"' -f (ConvertTo-HtmlText $product.colour), (@($rangeById[[string]$product.range].beds) -join ' '), $lowest
+  }
+  if ($product.sized) {
+    $action = '<a class="btn btn--line btn--sm btn--block" href="{0}" aria-label="Choose a size for {1}">Choose size</a>' -f $url, $label
   }
   else {
-    $html += @"
-              <p class="product__meta">$(ConvertTo-HtmlText $sizeNames)</p>
-              <p class="product__price">$(ConvertTo-HtmlText (Get-PriceLabel $product))</p>
-              <div class="product__actions">
-                <a class="btn btn--line btn--sm btn--block" href="$url" aria-label="View $label">View Design</a>
-              </div>
-
-"@
+    $action = '<a class="btn btn--wa btn--sm btn--block" data-order data-wa="shop-card" target="_blank" rel="noopener" href="{0}" aria-label="Order {1} on WhatsApp">{2} Order</a>' -f (ConvertTo-HtmlText (New-WaLink (Get-OrderMessage $product))), $label, $ICON_WA
   }
-  return $html + "            </div>`n          </li>"
+  return @"
+          <li class="$class" data-product="$(ConvertTo-HtmlText $product.id)"$facts>
+            <a class="product__media" href="$url" tabindex="-1">$picture</a>
+            <div class="product__body">
+              <h3 class="product__name"><a href="$url">$name</a></h3>
+              <p class="product__price" data-price>$(ConvertTo-HtmlText (Get-PriceLabel $product))</p>
+              <div class="product__actions">
+                $action
+              </div>
+            </div>
+          </li>
+"@
+}
+
+# The price list: one line for each range, with its price. Each line leads to that range in the shop.
+function New-RateList([string]$root) {
+  return (($ranges | ForEach-Object {
+        $count = @(Get-RangeProducts $_).Count
+        # The line keeps to the range's short name up to its first comma, so the name, the dots and
+        # the price fit on one line of a phone. Whatever follows the comma moves to the small print.
+        $label = @($_.short -split ',\s*', 2)
+        $note = if ($count -eq 1) { '1 design' } else { "$count designs" }
+        if ($_.sized) { $note += '. ' + (Join-Words @($sizes | ForEach-Object { $_.name })) }
+        else {
+          if ($label.Count -gt 1) { $note += '. ' + $label[1].Substring(0, 1).ToUpperInvariant() + $label[1].Substring(1) }
+          if ($_.pack) { $note += '. ' + $_.pack }
+        }
+        @"
+          <li class="rate">
+            <a class="rate__link" href="${root}shop/#range-$($_.id)">
+              <span class="rate__name">$(ConvertTo-HtmlText $label[0])</span>
+              <span class="rate__dots" aria-hidden="true"></span>
+              <span class="rate__price">$(ConvertTo-HtmlText (Get-RangePriceLabel $_))</span>
+              <span class="rate__note">$(ConvertTo-HtmlText $note)</span>
+            </a>
+          </li>
+"@
+      }) -join "`n").TrimEnd()
+}
+
+# The shop's list of ranges. On a wide screen it stands to the left of the designs: "All designs" first,
+# then one line for each range with its price and how many designs it has. Choosing a line shows that range.
+function New-RangeNav {
+  $lines = @('            <li><a href="#designs" aria-current="true"><span class="shopnav__name">All designs</span> <span class="shopnav__count">{0}<span class="visually-hidden"> designs</span></span></a></li>' -f $products.Count)
+  foreach ($range in $ranges) {
+    $count = @(Get-RangeProducts $range).Count
+    if ($count -eq 0) { continue }
+    $word = if ($count -eq 1) { 'design' } else { 'designs' }
+    $lines += '            <li><a href="#range-{0}"><span class="shopnav__name">{1}</span> <span class="shopnav__count">{2}<span class="visually-hidden"> {3}</span></span> <span class="shopnav__price">{4}</span></a></li>' -f $range.id, (ConvertTo-HtmlText (($range.short -split ',')[0])), $count, $word, (ConvertTo-HtmlText (Get-RangePriceLabel $range))
+  }
+  return ($lines -join "`n")
+}
+
+# The same list as one box, for a phone, where there is no room beside the designs.
+function New-RangeOptions {
+  $lines = @('                <option value="">All designs ({0})</option>' -f $products.Count)
+  foreach ($range in $ranges) {
+    $count = @(Get-RangeProducts $range).Count
+    if ($count -eq 0) { continue }
+    $lines += '                <option value="range-{0}">{1} ({2})</option>' -f $range.id, (ConvertTo-HtmlText (($range.short -split ',')[0])), $count
+  }
+  return ($lines -join "`n")
+}
+
+# The three filters above the designs. Each list offers only what the shop has.
+function New-ColourOptions {
+  $lines = @('                  <option value="">Any colour</option>')
+  foreach ($colour in $colours) {
+    if (@($products | Where-Object { $_.colour -ceq $colour }).Count -eq 0) { continue }
+    $lines += '                  <option value="{0}">{0}</option>' -f (ConvertTo-HtmlText $colour)
+  }
+  return ($lines -join "`n")
+}
+
+function New-BedOptions {
+  $lines = @('                  <option value="">Any bed size</option>')
+  foreach ($size in $sizes) {
+    $used = @($products | Where-Object { @($rangeById[[string]$_.range].beds) -ccontains $size.id }).Count
+    if ($used -eq 0) { continue }
+    $lines += '                  <option value="{0}">{1}</option>' -f $size.id, (ConvertTo-HtmlText $size.name)
+  }
+  return ($lines -join "`n")
+}
+
+# "Up to Rs. ..." for each price a design starts at, except the highest, which would leave nothing out.
+function New-PriceOptions {
+  $lines = @('                  <option value="">Any price</option>')
+  $steps = @($products | ForEach-Object { @(Get-ProductPrices $_ | Sort-Object)[0] } | Where-Object { $null -ne $_ } | Sort-Object -Unique)
+  if ($steps.Count -gt 1) {
+    foreach ($step in $steps[0..($steps.Count - 2)]) {
+      $lines += '                  <option value="{0}">Up to {1}</option>' -f $step, (ConvertTo-HtmlText (Format-Rupees $step))
+    }
+  }
+  return ($lines -join "`n")
+}
+
+# The shop itself: one part for each range, with its price once in the heading and a card for each design.
+function New-RangeSections([string]$root) {
+  $shown = 0
+  return (($ranges | ForEach-Object {
+        $range = $_
+        $cards = @(Get-RangeProducts $range | ForEach-Object {
+            $card = New-Card $_ $root $(if ($shown -lt 2) { @{ Soon = $true } } else { @{} }) 'shop'
+            $shown++
+            $card
+          })
+        if ($cards.Count -eq 0) { return }
+        $pack = if ($range.pack) { "`n            <p class=`"range__pack`">In the pack: $(ConvertTo-HtmlText ($range.pack.Substring(0, 1).ToLowerInvariant() + $range.pack.Substring(1))).</p>" } else { '' }
+        @"
+          <section class="range" id="range-$($range.id)" aria-labelledby="range-$($range.id)-name">
+            <div class="range__head">
+              <h2 id="range-$($range.id)-name">$(ConvertTo-HtmlText $range.name)</h2>
+              <p class="range__price">$(ConvertTo-HtmlText (Get-RangePriceLabel $range))</p>$pack
+            </div>
+            <ul class="products">
+$($cards -join "`n")
+            </ul>
+          </section>
+"@
+      }) -join "`n").TrimEnd()
 }
 
 # The four sheets drawn to scale: every drawing shares one scale, so wider sheets look wider.
@@ -456,6 +703,18 @@ function New-CoverGrid([string]$root) {
           </li>
 "@
       }) -join "`n").TrimEnd()
+}
+
+# The designs in the contact form's list, grouped by range so the price is beside each group.
+function New-DesignOptions {
+  return (($ranges | ForEach-Object {
+        $range = $_
+        $own = @(Get-RangeProducts $range)
+        if ($own.Count -eq 0) { return }
+        $label = "$($range.short), $(Get-RangePriceLabel $range)"
+        $options = ($own | ForEach-Object { '                <option value="{0}">{1}</option>' -f (ConvertTo-HtmlText $_.id), (ConvertTo-HtmlText $_.name) }) -join "`n"
+        "              <optgroup label=`"$(ConvertTo-HtmlText $label)`">`n$options`n              </optgroup>"
+      }) -join "`n")
 }
 
 function ConvertTo-JsonLd($node) {
@@ -534,7 +793,19 @@ $runtime = [ordered]@{
   siteUrl         = $siteUrl
   messages        = $data.messages
   sizes           = $sizes
-  products        = @($products | ForEach-Object { [ordered]@{ id = $_.id; number = $_.number; name = $_.name; path = "shop/$($_.slug)/"; prices = $_.prices } })
+  ranges          = @($ranges | ForEach-Object { [ordered]@{ id = $_.id; unit = $_.unit; sized = [bool]$_.sized } })
+  # "prices" is filled for a sized design, "price" for every other design. "photo" is the copy a phone
+  # attaches when the customer sends the order with the photo.
+  products        = @($products | ForEach-Object {
+      $photo = Get-ImageSet $_.images[0].file
+      $width = @($photo.Widths | Where-Object { $_ -le 1200 })[-1]
+      [ordered]@{
+        id = $_.id; name = $_.name; path = "shop/$($_.slug)/"; range = $_.range; sized = [bool]$_.sized
+        prices = $(if ($_.sized) { $_.prices } else { [ordered]@{} })
+        price = $(if ($_.sized) { $null } else { $_.price })
+        photo = "images/$($_.images[0].file)-$width.jpg"
+      }
+    })
   config          = [ordered]@{
     ga4         = $ga4
     gtm         = $gtm
@@ -583,7 +854,7 @@ function New-GuideItem($article, [string]$root) {
           <li class="guide">
             <h3><a href="$url">$(ConvertTo-HtmlText $article.Title)</a></h3>
             <p>$(ConvertTo-HtmlText $article.Excerpt)</p>
-            <a class="link" href="$url" aria-label="$(ConvertTo-HtmlText ('Read: ' + $article.Title))">Read the Guide $ICON_ARROW</a>
+            <a class="link" href="$url" aria-label="$(ConvertTo-HtmlText ('Read: ' + $article.Title))">Read the guide</a>
           </li>
 "@
 }
@@ -598,7 +869,7 @@ function New-PostCard($article, [string]$root, [bool]$soon) {
               <p class="post__meta"><time datetime="$($article.Published)">$(Format-LongDate $article.Published)</time></p>
               <h2 class="post__title"><a href="$url">$(ConvertTo-HtmlText $article.Title)</a></h2>
               <p>$(ConvertTo-HtmlText $article.Excerpt)</p>
-              <a class="link" href="$url" aria-label="$(ConvertTo-HtmlText ('Read: ' + $article.Title))">Read the Guide $ICON_ARROW</a>
+              <a class="link" href="$url" aria-label="$(ConvertTo-HtmlText ('Read: ' + $article.Title))">Read the guide</a>
             </div>
           </li>
 "@
@@ -607,10 +878,14 @@ function New-PostCard($article, [string]$root, [bool]$soon) {
 # ---------------------------------------------------------------- values every page can use
 
 function Get-RootPrefix([string]$path) {
-  if ($path -eq '/404.html') { return '/' }
+  # The "not found" page is shown at any address, so its links start from the top of the site.
+  if ($path -eq '/404.html') { return "$siteFolder/" }
   $depth = @($path.Trim('/') -split '/' | Where-Object { $_ }).Count
   return ('../' * $depth)
 }
+
+$allPrices = @($products | ForEach-Object { Get-ProductPrices $_ })
+$lowestPrice = if ($allPrices.Count) { Format-Rupees (($allPrices | Measure-Object -Minimum).Minimum) } else { '' }
 
 $sharedCache = @{}
 function Get-SharedVars([string]$root) {
@@ -623,6 +898,7 @@ function Get-SharedVars([string]$root) {
     home          = $(if ($root) { $root } else { './' })
     site_name     = $config.siteName
     slogan        = $config.slogan
+    credit_name   = ([string]$config.designedBy).Trim()
     year          = (Get-Date).Year
     wa_order      = New-WaLink $data.messages.order
     wa_general    = New-WaLink $data.messages.general
@@ -643,16 +919,25 @@ function Get-SharedVars([string]$root) {
     policies_updated_long = Format-LongDate $policiesUpdated
     consent_days  = $consentDays
     count_designs = $products.Count
+    count_ranges  = $ranges.Count
     count_sizes   = $sizes.Count
+    price_from    = $lowestPrice
+    live          = [bool]$live
+    site_host     = $siteHost
     hero_picture  = New-HeroPicture 'A bed made with a printed floral bedsheet and a matching pillow cover' $root
     story_picture = New-Picture 'story' 'A bed made with a pink check printed bedsheet and pillow cover' '(min-width: 960px) 480px, 92vw' $root
-    cards_featured = (($products | ForEach-Object { New-Card $_ 'featured' $root }) -join "`n")
-    # On the shop page the first photo is the largest thing on a phone's first screen, so it is fetched first.
-    cards_shop    = ((0..($products.Count - 1) | ForEach-Object { New-Card $products[$_] 'shop' $root $(if ($_ -eq 0) { @{ Eager = $true } } elseif ($_ -eq 1) { @{ Soon = $true } } else { @{} }) }) -join "`n")
+    cards_featured = (($featured | ForEach-Object { New-Card $_ $root }) -join "`n")
+    rate_list     = New-RateList $root
+    range_nav     = New-RangeNav
+    range_options = New-RangeOptions
+    colour_options = New-ColourOptions
+    bed_options   = New-BedOptions
+    price_options = New-PriceOptions
+    range_sections = New-RangeSections $root
     size_grid     = New-SizeGrid
     size_table    = New-SizeTable
     cover_grid    = New-CoverGrid $root
-    design_options = (($products | ForEach-Object { '              <option value="{0}">Design {1} - {2}</option>' -f (ConvertTo-HtmlText $_.id), (ConvertTo-HtmlText $_.number), (ConvertTo-HtmlText $_.name) }) -join "`n")
+    design_options = New-DesignOptions
     size_options  = (($sizes | ForEach-Object { '                <option value="{0}">{1} - {2}</option>' -f $_.id, (ConvertTo-HtmlText $_.name), (ConvertTo-HtmlText (Format-Times $_.sheet)) }) -join "`n")
     articles_latest = ((@($articles | Select-Object -First 3) | ForEach-Object { New-GuideItem $_ $root }) -join "`n")
     articles_all  = ($postCards -join "`n")
@@ -676,11 +961,15 @@ foreach ($file in Get-ChildItem (Join-Path $src 'pages') -Filter '*.html' | Wher
   }
   $trail = @(@{ Name = 'Home'; Path = '/' })
   if ($meta.path -ne '/' -and $meta.crumb) { $trail += @{ Name = $meta.crumb; Path = $meta.path } }
+  # A page that names no preview picture borrows the shop's own, so a link to it never arrives bare
+  # when someone shares it. The "not found" page is kept out of search and is never shared: it gets none.
+  $image = $meta.image; $imageAlt = $meta.image_alt
+  if (-not $image -and $meta.index -ne 'false') { $image = 'og-home.jpg'; $imageAlt = 'A bed made with a printed floral bedsheet and a matching pillow cover' }
   [void]$pages.Add(@{
       Path = $meta.path; Title = $meta.title; Description = $meta.description; Nav = $meta.nav
-      Type = 'website'; Image = $meta.image; ImageAlt = $meta.image_alt; Body = $page.Body
+      Type = 'website'; Image = $image; ImageAlt = $imageAlt; Body = $page.Body
       Index = ($meta.index -ne 'false'); Trail = $trail; Source = $file.FullName; Updated = $meta.updated
-      Schema = $meta.schema; Vars = @{}; From = "src\pages\$($file.Name)"
+      Schema = $meta.schema; Vars = @{}; From = "src\pages\$($file.Name)"; Banner = $meta.banner
     })
 }
 
@@ -689,32 +978,66 @@ $productTemplate = (Split-Page (Read-Text (Join-Path $src 'pages\_product.html')
 foreach ($product in $products) {
   $path = "/shop/$($product.slug)/"
   $root = Get-RootPrefix $path
+  $range = $rangeById[$product.range]
+  $photos = @($product.images)
   $slides = @(); $thumbs = @(); $index = 0
-  foreach ($image in @($product.images)) {
+  foreach ($image in $photos) {
+    $set = Get-ImageSet $image.file
     $options = @{ Slide = $index; Class = 'pd__image' }
     if ($index -eq 0) { $options.Eager = $true } else { $options.Hidden = $true }
-    $slides += '              ' + (New-Picture $image.file $image.alt '(min-width: 900px) 46vw, 92vw' $root $options)
-    $small = (Get-ImageSet $image.file).Widths[0]
-    $thumbs += '              <button type="button" class="pd__thumb" data-index="{0}" aria-label="Show photo {1} of {2}" aria-current="{3}"><img src="{4}images/{5}-{6}.jpg" alt="" width="76" height="101" loading="lazy"></button>' -f $index, ($index + 1), @($product.images).Count, $(if ($index -eq 0) { 'true' } else { 'false' }), $root, $image.file, $small
+    $slides += '              ' + (New-Picture $image.file $image.alt '(min-width: 1300px) 620px, (min-width: 900px) 48vw, 92vw' $root $options)
+    $thumbs += '              <button type="button" class="pd__thumb" data-index="{0}" aria-label="Show photo {1} of {2}" aria-current="{3}"><img src="{4}images/{5}-{6}.jpg" alt="" width="76" height="{7}" loading="lazy"></button>' -f $index, ($index + 1), $photos.Count, $(if ($index -eq 0) { 'true' } else { 'false' }), $root, $image.file, $set.Widths[0], [int][Math]::Round(76 * $set.Height / $set.Width)
     $index++
   }
-  $others = @($products | Where-Object { $_.id -ne $product.id })
+
+  # Four more designs to look at: the rest of this range first, then the featured ones, then any others.
+  $others = @()
+  foreach ($candidate in @(Get-RangeProducts $range) + $featured + $products) {
+    if ($others.Count -ge 4) { break }
+    if ($candidate.id -eq $product.id -or @($others | Where-Object { $_.id -eq $candidate.id }).Count) { continue }
+    $others += $candidate
+  }
+  $sameRange = @($others | Where-Object { $_.range -eq $range.id }).Count
+
+  # The picture WhatsApp shows with the order, drawn small inside the message preview.
+  $previewFile = 'og-' + ($photos[0].file -replace '-bed$', '') + '.jpg'
+  $previewPath = Join-Path $imagesDir $previewFile
+  if (-not (Test-Path $previewPath)) { Stop-Build "The design '$($product.name)' has no preview picture ($previewFile). Name its first photo <id>-bed.jpg in src\photos, then run tools\images.ps1." }
+  $preview = [System.Drawing.Image]::FromFile($previewPath)
+  $previewTag = '<img src="{0}images/{1}" alt="{2}" width="{3}" height="{4}" loading="lazy">' -f $root, $previewFile, (ConvertTo-HtmlText "Preview picture: $($product.name)"), $preview.Width, $preview.Height
+  $preview.Dispose()
+
+  $pack = if ($range.pack) { $range.pack.Substring(0, 1).ToLowerInvariant() + $range.pack.Substring(1) } else { '' }
   $vars = @{
-    p_id = $product.id; p_number = $product.number; p_title = $product.title
+    p_id = $product.id; p_name = $product.name; p_title = $product.title; p_slug = $product.slug
+    p_range = $range.unit
+    p_range_name = $range.name
+    p_range_url = "${root}shop/#range-$($range.id)"
+    p_sized = [bool]$product.sized
+    p_fixed = (-not $product.sized)
+    p_pack = $pack
+    p_has_pack = [bool]($pack -and -not $product.sized)
     p_price = Get-PriceLabel $product
     p_order = New-WaLink (Get-OrderMessage $product)
+    p_message = ((Get-OrderLines $product) -join "`n")
+    p_preview = $previewTag
+    p_photo = "images/$($photos[0].file)-$(@((Get-ImageSet $photos[0].file).Widths | Where-Object { $_ -le 1200 })[-1]).jpg"
     p_slides = ($slides -join "`n")
     p_thumbs = ($thumbs -join "`n")
+    p_has_thumbs = ($photos.Count -gt 1)
     p_chips = New-Chips $product
     p_description = ((@($product.description) | ForEach-Object { '            <p>' + (ConvertTo-HtmlText $_) + '</p>' }) -join "`n")
-    p_others = (($others | ForEach-Object { New-Card $_ 'others' $root }) -join "`n")
+    p_others = (($others | ForEach-Object { New-Card $_ $root }) -join "`n")
+    p_others_title = $(if ($sameRange -eq $others.Count) { 'More from this range' } else { 'More designs' })
   }
+  $pageTitle = "$($product.title) | $($config.siteName)"
+  if ($pageTitle.Length -gt 70) { $pageTitle = "$($product.name) Bedsheet | $($config.siteName)" }
   [void]$pages.Add(@{
-      Path = $path; Title = "$($product.name) Bedsheet Set, Design $($product.number) | $($config.siteName)"
+      Path = $path; Title = $pageTitle
       Description = $product.metaDescription; Nav = 'shop'; Type = 'product'
-      Image = ('og-' + $product.id + '.jpg'); ImageAlt = $product.images[0].alt; Body = $productTemplate
+      Image = $previewFile; ImageAlt = $photos[0].alt; Body = $productTemplate
       Index = $true; Source = $dataFile; Product = $product; Vars = $vars; From = 'src\pages\_product.html'
-      Trail = @(@{ Name = 'Home'; Path = '/' }, @{ Name = 'Shop'; Path = '/shop/' }, @{ Name = "Design $($product.number)"; Path = $path })
+      Trail = @(@{ Name = 'Home'; Path = '/' }, @{ Name = 'Shop'; Path = '/shop/' }, @{ Name = $product.name; Path = $path })
     })
 }
 
@@ -723,7 +1046,7 @@ $articleTemplate = Get-Partial 'article'
 foreach ($article in $articles) {
   $root = Get-RootPrefix $article.Path
   $meta = $article.Meta
-  $wanted = if ($meta.related) { @($meta.related -split '\s*,\s*' | Where-Object { $_ }) } else { @($products | ForEach-Object { $_.id }) }
+  $wanted = if ($meta.related) { @($meta.related -split '\s*,\s*' | Where-Object { $_ }) } else { @($featured | Select-Object -First 4 | ForEach-Object { $_.id }) }
   $related = @()
   foreach ($id in $wanted) {
     $match = $products | Where-Object { $_.id -eq $id }
@@ -739,8 +1062,7 @@ foreach ($article in $articles) {
     a_updated = $article.Updated
     a_updated_long = $(if ($article.Updated -ne $article.Published) { Format-LongDate $article.Updated } else { '' })
     a_picture = New-Picture $meta.image $meta.image_alt '(min-width: 860px) 760px, 92vw' $root @{ Eager = $true }
-    a_related = (($related | ForEach-Object { New-Card $_ $(if ($related.Count -eq 3) { 'others' } else { 'featured' }) $root }) -join "`n")
-    a_related_class = $(if ($related.Count -eq 3) { 'products products--three' } else { 'products' })
+    a_related = (($related | ForEach-Object { New-Card $_ $root }) -join "`n")
     a_more = (($more | ForEach-Object { New-GuideItem $_ $root }) -join "`n")
     a_body = ''
   }
@@ -771,6 +1093,7 @@ foreach ($page in $pages) {
   foreach ($key in $shared.Keys) { $vars[$key] = $shared[$key] }
   foreach ($key in $page.Vars.Keys) { $vars[$key] = $page.Vars[$key] }
   $vars.updated = [string]$page.Updated
+  $vars.banner_picture = New-BannerPicture ([string]$page.Banner) $root
   $vars.updated_long = Format-LongDate $page.Updated
 
   foreach ($key in $navPaths.Keys) {
@@ -848,7 +1171,7 @@ foreach ($page in $pages) {
     if ($page.Type -eq 'product') {
       # Google only accepts a Product entry that has a price, so it is written once a price is set.
       $product = $page.Product
-      $priced = @($sizes | ForEach-Object { $product.prices.($_.id) } | Where-Object { Test-Price $_ })
+      $priced = @(Get-ProductPrices $product)
       if ($priced.Count -gt 0) {
         $low = ($priced | Measure-Object -Minimum).Minimum
         $high = ($priced | Measure-Object -Maximum).Maximum
@@ -859,7 +1182,7 @@ foreach ($page in $pages) {
         }
         $jsonld += ConvertTo-JsonLd ([ordered]@{
             '@context' = 'https://schema.org'; '@type' = 'Product'
-            name = $product.title; sku = $product.number; description = (@($product.description) -join ' ')
+            name = $product.title; description = (@($product.description) -join ' ')
             image = @(@($product.images) | ForEach-Object { "$siteUrl/images/$($_.file)-$((Get-ImageSet $_.file).Width).jpg" })
             url = $siteUrl + $page.Path; category = 'Bedsheet sets'; offers = $offers
           })
@@ -921,7 +1244,7 @@ if ($adsClient) {
 else {
   $adsTxt += "# No advertising account is connected yet, so the list is empty on purpose.`n#`n"
   $adsTxt += "# When Google AdSense gives you a publisher ID, do not type it here. Put it in`n"
-  $adsTxt += "# site.config.json (""publisherId"") and run build.bat. The build then writes the`n"
+  $adsTxt += "# site.config.json (""publisherId"") and build the site again. The build then writes the`n"
   $adsTxt += "# one line Google asks for. In your AdSense account it is shown under Sites > ads.txt`n"
   $adsTxt += "# and has this shape:   google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0`n"
 }

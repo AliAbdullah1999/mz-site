@@ -38,7 +38,9 @@
       if (!saved || saved.v !== VERSION || typeof saved.t !== 'number') return null;
       var days = (Date.now() - saved.t) / 86400000;
       if (!(days >= 0 && days < (cfg.consentDays || 180))) return null;
-      return { analytics: saved.analytics === true, ads: saved.ads === true };
+      // A yes counts only for something this website uses today. A choice saved while advertising
+      // was switched on must not tell Google "granted" once advertising has been switched off.
+      return { analytics: uses.analytics && saved.analytics === true, ads: uses.ads && saved.ads === true };
     } catch (error) {
       return null;
     }

@@ -13,64 +13,73 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
       </div>
       <div class="wrap hero__inner">
         <div class="hero__copy">
-          <p class="eyebrow">Sleep in Elegance</p>
-          <h1>Beautiful Bedsheets. <em>Royal Comfort.</em></h1>
+          <h1>Beautiful Bedsheets. <span class="hero__line">Royal Comfort.</span></h1>
           <p class="hero__text">Discover elegant printed bedsheet designs that transform your bedroom into a beautiful retreat.</p>
           <div class="hero__actions">
             <a class="btn btn--gold" href="{{root}}shop/">Explore Collection</a>
-            <a class="btn btn--ghost" href="{{wa_order}}" target="_blank" rel="noopener" data-wa="hero">
+            <a class="btn btn--wa" href="{{wa_order}}" target="_blank" rel="noopener" data-wa="hero">
               <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> Order on WhatsApp
             </a>
           </div>
-          <ul class="hero__facts">
-            <li><strong>{{count_designs}}</strong> Designs</li>
-            <li><strong>{{count_sizes}}</strong> Sizes</li>
-            <li><strong>2</strong> Pillow covers per set</li>
-          </ul>
+          <p class="hero__note">{{count_designs}} designs, each with its price. From {{price_from}}, delivered all over {{country}}.</p>
         </div>
       </div>
     </section>
 
-    <!-- Featured designs -->
+    <!-- Featured designs: the ones listed under "featured" in src/data/shop.json -->
     <section class="section" id="collection">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">Printed Bedsheet Sets</p>
-          <h2>Where Comfort Meets <em class="block">Royal Elegance.</em></h2>
-          <p>Four printed bedsheet designs. Each one comes in Single, Double, King and Super King, with two pillow covers in every set.</p>
+          <h2>Where Comfort Meets Royal Elegance.</h2>
+          <p>Printed bedsheets in pure cotton, cotton satin and Gultex. These are a few of the {{count_designs}} designs in the shop.</p>
         </div>
         <ul class="products">
 {{{cards_featured}}}
         </ul>
         <p class="more">
-          <a class="link" href="{{root}}shop/">View All Designs <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link" href="{{root}}shop/">See all {{count_designs}} designs</a>
         </p>
       </div>
     </section>
 
+    <!-- Price list: written by the build from "ranges" in src/data/shop.json -->
+    <section class="section section--white" id="prices">
+      <div class="wrap pricelist">
+        <div class="pricelist__intro">
+          <h2>Price list</h2>
+          <p>Every design in a range costs the same. Choose a range to see its designs.</p>
+          <a class="btn btn--line" href="{{root}}shop/">Open the shop</a>
+        </div>
+        <div class="ratecard">
+          <ul class="rates">
+{{{rate_list}}}
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <!-- Why choose us -->
-    <section class="section section--white">
+    <section class="section">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">Why Choose Us</p>
-          <h2>Everything clear, <em>before you order.</em></h2>
+          <h2>Everything clear, before you order.</h2>
         </div>
         <ul class="reasons">
           <li>
-            <h3>Four sizes in every design</h3>
-            <p>Single (pair), Double, King and Super King. The flat sheet size is printed on the pack.</p>
+            <h3>A price on every design</h3>
+            <p>Every design in a range costs the same, and its price is shown beside it. You can compare before you message us.</p>
           </li>
           <li>
-            <h3>Two pillow covers in every set</h3>
-            <p>Each set comes with two pillow covers, 45 × 70 cm with a 12 cm flap.</p>
+            <h3>The photo goes with your order</h3>
+            <p>The order button writes the message for you, with the name of the design and a link to its photo.</p>
           </li>
           <li>
-            <h3>A number for every design</h3>
-            <p>Tell us the number, like 1047, and we know exactly which design you mean.</p>
+            <h3>Delivery all over {{country}}</h3>
+            <p>We send orders from {{locality}} to every city. You pay by Easypaisa or JazzCash.</p>
           </li>
           <li>
             <h3>We answer every message ourselves</h3>
-            <p>Send us a message on WhatsApp. We reply to confirm your design, size and price.</p>
+            <p>Send us a message on WhatsApp. We reply to confirm your design and price.</p>
           </li>
         </ul>
       </div>
@@ -80,21 +89,20 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
     <section class="section dark">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">How to Order</p>
-          <h2>Four simple steps, <em>one message.</em></h2>
+          <h2>Four simple steps, one message.</h2>
         </div>
         <ol class="steps">
           <li>
             <h3>Choose your favourite design.</h3>
-            <p>Each design has a number, like 1047.</p>
+            <p>Open any design to see its photo and its price.</p>
           </li>
           <li>
             <h3>Select your bedsheet size.</h3>
-            <p>Single (pair), Double, King or Super King.</p>
+            <p>The printed sets come in Single (pair), Double, King and Super King. The other ranges are sold as listed.</p>
           </li>
           <li>
             <h3>Send your order through WhatsApp.</h3>
-            <p>Tell us the design number and your size.</p>
+            <p>Press the order button. The message is written for you, and you only press send.</p>
           </li>
           <li>
             <h3>Confirm your order with us.</h3>
@@ -102,7 +110,7 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
           </li>
         </ol>
         <p class="steps__action">
-          <a class="btn btn--gold" href="{{wa_order}}" target="_blank" rel="noopener" data-wa="how-to-order">
+          <a class="btn btn--wa" href="{{wa_order}}" target="_blank" rel="noopener" data-wa="how-to-order">
             <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> Order on WhatsApp
           </a>
         </p>
@@ -116,10 +124,9 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
           {{{story_picture}}}
         </figure>
         <div class="story__body">
-          <p class="eyebrow">Our Story</p>
-          <h2>A Small Shop. <em class="block">A Beautiful Vision.</em></h2>
+          <h2>A Small Shop. <span class="line">A Beautiful Vision.</span></h2>
           <p>MZ Bedding Store is a small bedsheet shop based in {{locality}}. We serve customers all over {{country}}. We sell printed bedsheet sets, and we like to keep things simple.</p>
-          <p>Our vision is just as simple: a beautiful bed, in a size that fits, ordered with one message. Every design has a number. Tell us the design number and the size you need, and we will take it from there. We answer every message ourselves.</p>
+          <p>Our vision is just as simple: a beautiful bed, in a size that fits, ordered with one message. Choose a design, send us the message, and we will take it from there. We answer every message ourselves.</p>
           <p class="story__slogan">{{slogan}}</p>
           <dl class="facts">
             <div>
@@ -141,7 +148,7 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
           </dl>
           <div class="story__actions">
             <a class="btn" href="{{root}}shop/">Explore Collection</a>
-            <a class="link" href="{{root}}contact/">Contact Us <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="link" href="{{root}}contact/">Contact us</a>
           </div>
         </div>
       </div>
@@ -156,15 +163,14 @@ image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
     <section class="section section--white">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">Bedding Guides</p>
-          <h2>Ideas for a <em>beautiful bed.</em></h2>
+          <h2>Ideas for a beautiful bed.</h2>
           <p>Short guides on bedsheet sizes and on styling a bedroom with printed bedsheets.</p>
         </div>
         <ul class="guides">
 {{{articles_latest}}}
         </ul>
         <p class="more">
-          <a class="link" href="{{root}}blog/">Read All Guides <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link" href="{{root}}blog/">Read all guides</a>
         </p>
       </div>
     </section>

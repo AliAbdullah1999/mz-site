@@ -93,24 +93,43 @@
     check('pictures on the first screen load', eager.length > 0 && eager.every(function (img) { return img.complete && img.naturalWidth > 0; }));
 
     if (job.path === '/shop/') {
-      var orders = all('.products--shop [data-order]');
-      check('each design has a working order link', orders.length === 4 && orders.every(function (link) { return link.href.indexOf(WA) === 0 && /Design%3A%20\d{4}/.test(link.href) && shown(link); }));
-      check('the size buttons, which cannot update anything, are hidden', all('.product__pick, .product__pack').every(function (node) { return !shown(node); }));
-      check('the size guide is there to read instead', all('.sizes .size').length === 4 && all('.sizes .size').every(shown));
-      check('each design links to its own page', all('.products--shop .product__name a').length === 4);
+      var cards = all('.shopfloor .product');
+      var orders = all('.shopfloor [data-order]');
+      check('every design is listed, with a link to its own page', cards.length >= 4 && cards.every(function (card) { return !!card.querySelector('.product__name a[href]') && shown(card.querySelector('.product__name a')); }), cards.length + ' cards');
+      check('each design with one price has a ready-made order link that names the design', orders.length >= 1 && orders.every(function (link) {
+        return link.href.indexOf(WA) === 0 && /Design%3A%20[A-Z][a-z]/.test(link.href) && !/Design%3A%20\d/.test(link.href) && shown(link);
+      }), orders.length + ' order links');
+      check('every card has one button showing: order it, or choose its size', cards.every(function (card) { return shown(card.querySelector('.product__actions a')); }));
+      check('every card shows its price', cards.every(function (card) { return /Rs\. \d|Price on WhatsApp/.test(text(card.querySelector('.product__price'))); }));
+      check('the size guide is there to read', all('.sizes .size').length === 4 && all('.sizes .size').every(shown));
+      var jumps = all('.shopnav__list a');
+      check('the list of ranges still jumps to each range (plain links)', jumps.length >= 2 && jumps.every(function (link) { return shown(link) && !!doc.getElementById(link.getAttribute('href').slice(1)); }));
+      check('the search box, the filters and the page buttons, which need JavaScript, are hidden',
+        ['#shop-search', '#range-pick', '#filter-colour', '#filter-bed', '#filter-price', '#shop-more', '#shop-clear', '#shop-status', '#shop-pages', '#shop-empty'].every(function (selector) { return !!doc.querySelector(selector) && !shown(doc.querySelector(selector)); }));
+      check('every range and every design is showing, since nothing can choose between them', all('.shopfloor .range').length >= 1 && all('.shopfloor .range').every(shown) && cards.every(shown));
     }
     if (/^\/shop\/.+/.test(job.path)) {
       var photos = all('.pd__stage img');
-      check('every photo of the design is shown, one under the other', photos.length >= 2 && photos.every(shown), photos.filter(shown).length + ' of ' + photos.length);
+      var sized = !!doc.querySelector('.pd .product__pick');
+      check('every photo of the design is shown, one under the other', photos.length >= 1 && photos.every(shown), photos.filter(shown).length + ' of ' + photos.length);
       check('the small picture buttons, which cannot work, are hidden', all('.pd__thumb').every(function (node) { return !shown(node); }));
       check('the order link works', shown(doc.querySelector('.pd__order')) && doc.querySelector('.pd__order').href.indexOf(WA) === 0);
-      check('the size table is there to read', all('.pd__details tbody tr').length === 4 && shown(doc.querySelector('.pd__details table')));
-      check('the size buttons are hidden', !shown(doc.querySelector('.pd .product__pick')));
+      check('the message that will be sent is written on the page, with the name of the design', shown(doc.querySelector('.chat__text')) && /Design: [A-Z][a-z]/.test(text(doc.querySelector('.chat__text'))));
+      check('the quantity buttons, which cannot change the message, are hidden', !shown(doc.querySelector('.pd .qty')));
+      var save = doc.querySelector('.pd [data-share]');
+      check('"Save the photo" is a plain link to the photo, so it still works', !!save && shown(save) && save.hasAttribute('download') && /\/images\/[^\/]+\.jpg$/.test(save.href) && text(save) === 'Save the photo');
+      if (sized) {
+        check('the size table is there to read', all('.pd__details tbody tr').length === 4 && shown(doc.querySelector('.pd__details table')));
+        check('the size buttons are hidden', !shown(doc.querySelector('.pd .product__pick')));
+      } else {
+        check('the price is on the page', /Rs\. \d|Price on WhatsApp/.test(text(doc.querySelector('.pd__price'))) && shown(doc.querySelector('.pd__price')));
+      }
     }
     if (job.path === '/contact/') {
       var hint = all('#wa-form noscript a')[0];
       check('the form says it needs JavaScript and offers a direct WhatsApp link', !!hint && shown(hint) && hint.href.indexOf(WA) === 0);
-      check('the WhatsApp card and the address are showing', shown(doc.querySelector('.way a.btn')) && shown(doc.querySelector('.way address')));
+      var ways = all('.contact__ways .way');
+      check('the WhatsApp card and the card that says where the shop is are showing', shown(doc.querySelector('.way a.btn')) && ways.length === 2 && ways.every(shown) && /Pakistan/.test(text(ways[1])));
       check('the questions can still be opened (they do not need JavaScript)', all('.faq__list details').length >= 5);
     }
     if (/^\/blog\/.+/.test(job.path)) {

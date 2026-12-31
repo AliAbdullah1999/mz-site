@@ -1,10 +1,13 @@
 /* ==========================================================================
-   MZ Bedding Store: Royal Luxury design system.
+   MZ Bedding Store: the styles for every page.
 
-   Deep aubergine for the header, hero, order steps and footer. Champagne
-   gold only for hairlines, small labels on dark and highlights. Ivory and
-   white for content. Cormorant Garamond for headings, Jost for everything
-   else. Square corners, thin rules, generous space.
+   Deep aubergine for the header, the hero, the order steps and the footer.
+   A lilac-white page, with photographs set on soft lilac. Champagne gold only
+   for stitching and small details. Green means one thing on this site:
+   this button sends a WhatsApp message.
+   Cormorant Garamond for headings and prices, Jost for everything else.
+   Soft corners, pill buttons, and a dashed gold "hem" on the two panels that
+   matter most: the price list and the closing banner.
    ========================================================================== */
 
 /* The two typefaces are stored on the site itself (fonts folder), so no visitor
@@ -34,21 +37,29 @@
 }
 
 :root {
-  --aubergine: #290b32; /* Royal Aubergine */
-  --purple: #54205f;    /* Imperial Purple */
-  --gold: #d2b477;      /* Champagne Gold */
-  --ivory: #f7f2ea;     /* Royal Ivory */
+  --aubergine: #290b32; /* header, hero, steps, footer, headings */
+  --purple: #54205f;    /* links and small accents on light */
+  --gold: #d2b477;      /* stitching, and text on aubergine */
+  --ivory: #f7f2ea;     /* light text on aubergine */
+  --paper: #f6f2f8;     /* the page */
   --white: #ffffff;
-  --grey: #827984;      /* Soft Grey: hairline details and large captions only */
+  --lilac: #e9e0ee;     /* behind photographs, and quiet panels */
+  --lilac-deep: #d3c6da; /* the fine lines inside a lilac panel */
   --ink: #241a28;       /* body text */
-  --muted: #62596a;     /* small secondary text: a darker Soft Grey so it stays readable */
-  --stone: #ebe3d8;     /* placeholder behind photos */
+  --muted: #62596a;     /* small secondary text */
+  --wa: #0f7a5c;        /* WhatsApp green, dark enough for white text */
+  --wa-deep: #0b6149;
+  --bubble: #dcf8c6;    /* a sent WhatsApp message */
   --line: rgba(41, 11, 50, 0.14);
-  --line-gold: rgba(210, 180, 119, 0.5);
+  --line-strong: rgba(41, 11, 50, 0.3);
+  --stitch: rgba(210, 180, 119, 0.7);
   --on-dark: rgba(247, 242, 234, 0.8);
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --sans: 'Jost', 'Helvetica Neue', Arial, sans-serif;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --r-photo: 14px;
+  --r-panel: 18px;
   --gutter: 20px;
   --header: 68px;
 }
@@ -83,11 +94,11 @@ body {
   min-height: 100svh;
   margin: 0;
   padding-bottom: var(--consent-space, 0px);
-  background: var(--ivory);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 1.0625rem;
-  line-height: 1.7;
+  line-height: 1.65;
   font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -109,35 +120,29 @@ h3 {
   margin: 0;
   color: var(--aubergine);
   font-family: var(--serif);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.005em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
-h1 { font-size: clamp(2.75rem, 5.6vw, 5rem); }
-h2 { font-size: clamp(2.2rem, 4.2vw, 3.5rem); }
+h1 { font-size: clamp(2.6rem, 6vw, 4.75rem); }
+h2 { font-size: clamp(2rem, 3.8vw, 3.1rem); }
 
 h3 {
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-size: 1.5rem;
   line-height: 1.15;
 }
 
-h1 em,
-h2 em {
-  color: var(--purple);
-  font-style: italic;
-}
-
-h1 em.block,
-h2 em.block { display: block; }
+/* A heading made of two short sentences keeps each one on its own line. */
+.line { display: block; }
 
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 
 a {
   color: var(--purple);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
@@ -163,6 +168,21 @@ ol {
   margin-inline: auto;
 }
 
+.wrap--narrow { width: min(100% - 2 * var(--gutter), 760px); }
+
+/* Words for screen readers only: read out, never drawn. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .icon {
   flex: none;
   width: 1.2em;
@@ -177,17 +197,16 @@ ol {
   overflow: hidden;
 }
 
-.wrap--narrow { width: min(100% - 2 * var(--gutter), 760px); }
-
 .skip {
   position: absolute;
   top: -100px;
   left: 12px;
   z-index: 200;
   padding: 12px 18px;
+  border-radius: 999px;
   background: var(--gold);
   color: var(--aubergine);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .skip:focus { top: 12px; }
@@ -203,52 +222,26 @@ ol {
 .dark h2,
 .dark h3 { color: var(--ivory); }
 
-.dark h1 em,
-.dark h2 em { color: var(--gold); }
-
 .dark :focus-visible { outline-color: var(--gold); }
 
-/* ---------- Labels, buttons, links ---------- */
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 22px;
-  color: var(--purple);
-  font: 500 0.75rem/1.4 var(--sans);
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: '';
-  flex: none;
-  width: 40px;
-  height: 1px;
-  background: var(--gold);
-}
-
-.dark .eyebrow { color: var(--gold); }
+/* ---------- Buttons and links ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75em;
-  min-height: 54px;
-  padding: 10px 30px;
-  border: 1px solid var(--aubergine);
-  border-radius: 0;
+  gap: 0.6em;
+  min-height: 52px;
+  padding: 10px 28px;
+  border: 1.5px solid var(--aubergine);
+  border-radius: 999px;
   background: var(--aubergine);
   color: var(--ivory);
-  font: 500 0.78rem/1.3 var(--sans);
-  letter-spacing: 0.2em;
+  font: 500 1rem/1.25 var(--sans);
   text-align: center;
   text-decoration: none;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--ease);
 }
 
 .btn:hover {
@@ -256,12 +249,15 @@ ol {
   background: var(--purple);
 }
 
+/* Every button gives a little under the finger. */
+.btn:active { transform: scale(0.97); }
+
 .btn .icon {
-  width: 1.5em;
-  height: 1.5em;
+  width: 1.3em;
+  height: 1.3em;
 }
 
-/* Champagne gold: the main action on dark surfaces */
+/* Champagne gold: the way into the shop, on dark surfaces */
 .btn--gold {
   border-color: var(--gold);
   background: var(--gold);
@@ -299,43 +295,58 @@ ol {
   color: var(--ivory);
 }
 
+/* Green: pressing this opens WhatsApp with a message ready. Nothing else on the site is green. */
+.btn--wa {
+  border-color: var(--wa);
+  background: var(--wa);
+  color: var(--white);
+}
+
+.btn--wa:hover {
+  border-color: var(--wa-deep);
+  background: var(--wa-deep);
+  box-shadow: 0 12px 22px -14px rgba(11, 97, 73, 0.9);
+}
+
 .btn--sm {
   min-height: 44px;
   padding: 8px 18px;
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
+  font-size: 0.95rem;
 }
 
 .btn--block { width: 100%; }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--gold);
+  position: relative;
+  display: inline-block;
   color: var(--aubergine);
-  font: 500 0.75rem/1.4 var(--sans);
-  letter-spacing: 0.2em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: border-color 0.3s ease, color 0.3s ease;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.36em;
+  transition: color 0.25s ease, text-decoration-color 0.25s ease, text-underline-offset 0.25s var(--ease);
 }
 
-/* The text is small, so the area that answers a tap reaches a little past it. Nothing visible changes. */
-.link { position: relative; }
+/* The area that answers a tap reaches a little past the words. Nothing visible changes. */
 .link::before {
-  content: "";
+  content: '';
   position: absolute;
-  inset: -12px -6px -11px;
+  inset: -10px -6px;
 }
 
-.link .icon { transition: transform 0.35s var(--ease); }
-.link:hover { border-bottom-color: var(--aubergine); color: var(--purple); }
-.link:hover .icon { transform: translateX(4px); }
+.link:hover {
+  color: var(--purple);
+  text-decoration-color: var(--purple);
+  text-underline-offset: 0.22em;
+}
 
 .dark .link { color: var(--ivory); }
-.dark .link:hover { border-bottom-color: var(--ivory); color: var(--gold); }
+
+.dark .link:hover {
+  color: var(--gold);
+  text-decoration-color: var(--gold);
+}
 
 /* ---------- Header ---------- */
 
@@ -343,13 +354,12 @@ ol {
   position: sticky;
   top: 0;
   z-index: 100;
-  border-bottom: 1px solid rgba(210, 180, 119, 0.32);
   background: var(--aubergine);
+  box-shadow: 0 1px 0 rgba(247, 242, 234, 0.1);
 }
 
 .site-header__inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0 20px;
   min-height: var(--header);
@@ -366,46 +376,46 @@ ol {
 }
 
 .brand img {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--gold);
+  box-shadow: 0 0 0 1.5px var(--gold);
+  transition: transform 0.45s var(--spring);
 }
 
-.brand__name {
-  font: 600 1.08rem/1 var(--serif);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+.brand:hover img { transform: rotate(-8deg) scale(1.05); }
+
+.brand__name { font: 600 1.5rem/1.1 var(--serif); }
 
 .nav {
   display: flex;
-  gap: 44px;
+  gap: 38px;
 }
 
 .nav a:not(.btn) {
   position: relative;
   padding: 10px 0;
   color: var(--on-dark);
-  font: 500 0.76rem/1 var(--sans);
-  letter-spacing: 0.24em;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
   text-decoration: none;
-  text-transform: uppercase;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
+/* A gold thread under the page you are on. It runs out from the left when a link is pointed at. */
 .nav a:not(.btn)::after {
   content: '';
   position: absolute;
   right: 0;
-  bottom: 0;
+  bottom: 1px;
   left: 0;
-  height: 1px;
+  height: 2px;
+  border-radius: 2px;
   background: var(--gold);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.45s var(--ease);
+  transition: transform 0.4s var(--ease);
 }
 
 .nav a:not(.btn):hover,
@@ -422,16 +432,20 @@ ol {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
-  border: 1px solid rgba(210, 180, 119, 0.45);
-  border-radius: 0;
+  border: 1.5px solid rgba(247, 242, 234, 0.35);
+  border-radius: 50%;
   background: transparent;
   color: var(--ivory);
   font-size: 1.15rem;
   cursor: pointer;
+  transition: border-color 0.25s ease, transform 0.2s var(--ease);
 }
+
+.nav-toggle:active { transform: scale(0.94); }
+.nav-toggle[aria-expanded='true'] { border-color: var(--gold); }
 
 .nav-toggle .icon--close,
 .nav-toggle[aria-expanded='true'] .icon--open { display: none; }
@@ -439,24 +453,12 @@ ol {
 .nav-toggle[aria-expanded='true'] .icon--close { display: block; }
 
 @media (max-width: 899px) {
-  /* The menu and the floating button carry WhatsApp on small screens. */
+  /* The menu and the round button carry WhatsApp on small screens. */
   .site-header__wa { display: none; }
 
   .nav-toggle {
     display: inline-flex;
     flex: none;
-  }
-
-  /* Always one row. The shop name is set in a narrow typeface; until that typeface has loaded, a wider
-     stand-in is shown, and it must never push the menu button onto a second line (the page would jump). */
-  .site-header__inner { flex-wrap: nowrap; }
-
-  .brand { min-width: 0; }
-
-  .brand__name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   /* The links open as a panel under the header. When JavaScript is off,
@@ -472,53 +474,31 @@ ol {
     /* Ends above the privacy bar when that is showing, and scrolls inside itself if it has to. */
     max-height: calc(100vh - var(--header) - var(--consent-space, 0px));
     max-height: calc(100dvh - var(--header) - var(--consent-space, 0px));
-    padding: 4px var(--gutter) 28px;
+    padding: 4px var(--gutter) 26px;
     overflow-y: auto;
-    border-top: 1px solid rgba(210, 180, 119, 0.2);
-    border-bottom: 1px solid rgba(210, 180, 119, 0.32);
+    border-radius: 0 0 22px 22px;
     background: var(--aubergine);
+    box-shadow: 0 26px 40px -26px rgba(20, 4, 26, 0.75);
   }
 
   .nav.is-open { display: flex; }
 
   .nav a:not(.btn) {
-    padding: 18px 0;
-    border-bottom: 1px solid rgba(210, 180, 119, 0.18);
+    padding: 17px 0;
+    border-bottom: 1px solid rgba(247, 242, 234, 0.12);
     color: var(--ivory);
-    font: 500 1.7rem/1.1 var(--serif);
-    letter-spacing: 0.01em;
-    text-transform: none;
+    font: 600 1.6rem/1.1 var(--serif);
   }
 
   .nav a:not(.btn)::after { display: none; }
 
   .nav a[aria-current='page'],
-  .nav a.is-section {
-    color: var(--gold);
-    font-style: italic;
-  }
+  .nav a.is-section { color: var(--gold); }
 
   .nav__wa {
     display: inline-flex;
     flex: none;
-    margin-top: 24px;
-  }
-}
-
-/* Narrow phones: the shop name is set a little smaller so it sits beside the menu button with room to spare. */
-@media (max-width: 419px) {
-  .brand__name {
-    font-size: 0.98rem;
-    letter-spacing: 0.14em;
-  }
-}
-
-@media (max-width: 359px) {
-  .brand { gap: 10px; }
-
-  .brand__name {
-    font-size: 0.82rem;
-    letter-spacing: 0.1em;
+    margin-top: 22px;
   }
 }
 
@@ -534,19 +514,14 @@ ol {
   }
 
   .brand img {
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 52px;
   }
 
-  .brand__name { font-size: 1.18rem; }
-
-  .site-header__wa {
-    justify-self: end;
-    border-color: rgba(210, 180, 119, 0.6);
-  }
+  .site-header__wa { justify-self: end; }
 }
 
-/* ---------- Home hero: copy on aubergine, photograph bleeding to the edge ---------- */
+/* ---------- Home hero: the words on aubergine, the photograph melting into it ---------- */
 
 .hero {
   position: relative;
@@ -555,6 +530,7 @@ ol {
 
 .hero__media {
   position: relative;
+  overflow: hidden;
   aspect-ratio: 4 / 3;
   background: var(--purple);
 }
@@ -566,203 +542,638 @@ ol {
   object-position: 84% 50%;
 }
 
-/* A fine gold rule set just inside the photograph */
+/* The photograph has no hard edge: it fades into the aubergine on the side where the words are
+   (underneath on a phone, to the left on a wide screen), so the two read as one picture. */
 .hero__media::after {
   content: '';
   position: absolute;
-  inset: 12px;
-  border: 1px solid var(--line-gold);
+  inset: 0;
+  background: linear-gradient(180deg, rgba(41, 11, 50, 0) 52%, rgba(41, 11, 50, 0.62) 84%, var(--aubergine) 100%);
   pointer-events: none;
 }
 
-.hero__inner { padding-block: 44px 56px; }
-.hero h1 em { display: block; }
+.hero__inner { padding-block: 34px 52px; }
+.hero__line { display: block; }
 
 .hero__text {
   max-width: 30rem;
-  margin: 22px 0 0;
+  margin: 20px 0 0;
   font-size: 1.12rem;
 }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 34px;
+  gap: 12px;
+  margin-top: 30px;
 }
 
-.hero__facts {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 12px 36px;
-  margin-top: 44px;
-  padding-top: 26px;
-  border-top: 1px solid rgba(210, 180, 119, 0.3);
-}
-
-.hero__facts li {
-  display: grid;
-  gap: 8px;
-  color: var(--on-dark);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.hero__facts strong {
-  color: var(--gold);
-  font: 500 2.3rem/1 var(--serif);
-  font-variant-numeric: lining-nums;
-  letter-spacing: 0;
+/* The line of plain facts, set off by a row of stitches. */
+.hero__note {
+  max-width: 30rem;
+  margin: 28px 0 0;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--stitch);
+  font-size: 0.98rem;
 }
 
 @media (max-width: 559px) {
   .hero__actions .btn { width: 100%; }
-  .hero__facts { gap: 12px 24px; }
 }
 
 @media (min-width: 960px) {
   .hero {
     display: flex;
     align-items: center;
-    min-height: clamp(620px, 86vh, 820px);
+    min-height: clamp(600px, 84vh, 800px);
   }
 
   .hero__media {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 52%;
+    inset: 0 0 0 auto;
+    width: 56%;
     aspect-ratio: auto;
+    background: none;
   }
 
-  .hero__media::after { inset: 20px; }
+  .hero__media::after {
+    background:
+      linear-gradient(90deg, var(--aubergine) 0, rgba(41, 11, 50, 0.82) 12%, rgba(41, 11, 50, 0.3) 34%, rgba(41, 11, 50, 0) 54%),
+      linear-gradient(180deg, rgba(41, 11, 50, 0.38) 0, rgba(41, 11, 50, 0) 20%);
+  }
+
   .hero__inner { padding-block: 96px; }
-  .hero__copy { max-width: calc(48% - 72px); }
+  .hero__copy { max-width: calc(50% - 64px); }
 }
 
-/* ---------- Page hero (shop, contact) ---------- */
+/* ---------- Page hero (shop, blog, contact) ---------- */
 
-.pagehero {
-  padding-block: 64px 72px;
-  text-align: center;
+.pagehero { padding-block: 48px 56px; }
+
+.pagehero h1 {
+  max-width: 16ch;
+  font-size: clamp(2.5rem, 5.4vw, 4.25rem);
 }
-
-.pagehero .eyebrow { justify-content: center; }
-
-.pagehero .eyebrow::after {
-  content: '';
-  flex: none;
-  width: 40px;
-  height: 1px;
-  background: var(--gold);
-}
-
-.pagehero h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); }
 
 .pagehero__text {
   max-width: 34rem;
-  margin: 20px auto 0;
+  margin: 18px 0 0;
   font-size: 1.12rem;
+}
+
+.pagehero__sub {
+  max-width: 34rem;
+  margin: 10px 0 0;
 }
 
 .pagehero__jump {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px 36px;
-  margin-top: 40px;
+  gap: 14px 30px;
+  margin-top: 30px;
+}
+
+/* A photograph behind the heading. It lies under a wash of the header's aubergine: solid where the
+   words are, thinner where the bed shows, so the words stay easy to read on every photograph.
+   On a phone the photograph keeps its own shape and rests on the bottom edge, so the printed sheet
+   shows under the words. */
+.pagehero--photo {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  padding-bottom: 84px;
+}
+
+.pagehero__media {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+}
+
+.pagehero__media picture { display: contents; }
+
+.pagehero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pagehero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(41, 11, 50, 0.46) 0, rgba(41, 11, 50, 0.8) 84px, rgba(41, 11, 50, 0.93) 58%, var(--aubergine) 82%);
 }
 
 @media (min-width: 900px) {
-  .pagehero { padding-block: 104px 112px; }
+  .pagehero { padding-block: 80px 88px; }
+  .pagehero--photo { padding-bottom: 88px; }
+
+  /* The words keep to the left half; the photograph fills the right-hand side, cut to the bed. */
+  .pagehero--photo .pagehero__text,
+  .pagehero--photo .pagehero__sub { max-width: min(34rem, 50%); }
+
+  .pagehero__media {
+    inset: 0 0 0 auto;
+    width: 66%;
+    aspect-ratio: auto;
+  }
+
+  /* The picture box is half as tall again as the heading and rests on its bottom edge, so the top
+     third of the photograph (the wall, and the sign on it) is always out of sight. */
+  .pagehero__media img {
+    position: absolute;
+    inset: auto 0 0;
+    height: 148%;
+    object-position: 50% 62%;
+  }
+
+  .pagehero__media::after {
+    background: linear-gradient(90deg, var(--aubergine) 0, rgba(41, 11, 50, 0.93) 24%, rgba(41, 11, 50, 0.62) 58%, rgba(41, 11, 50, 0.34) 100%);
+  }
+}
+
+/* ---------- The price list ----------
+   A card with a stitched hem. Each line is one range: its name, a row of dots, its price.
+   The same list is on the home page and at the top of the shop. */
+
+.ratecard {
+  position: relative;
+  padding: 22px 18px 14px;
+  border-radius: 22px;
+  background: var(--white);
+  color: var(--ink);
+}
+
+.ratecard::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--gold);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.section--white .ratecard { background: var(--paper); }
+
+.ratecard .ratecard__title {
+  margin-bottom: 6px;
+  color: var(--aubergine);
+  font-size: 1.8rem;
+}
+
+.dark .ratecard :focus-visible { outline-color: var(--purple); }
+
+/* On a phone the name, the dots and the price share one line, so each is set a little smaller there. */
+.rate__link {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(10px, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 11px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rate__name {
+  color: var(--aubergine);
+  font-size: 0.94rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.rate__dots {
+  align-self: end;
+  height: 0;
+  margin-bottom: 0.42em;
+  border-bottom: 2px dotted var(--gold);
+  transform-origin: left center;
+  transition: border-color 0.2s ease;
+}
+
+.rate__price {
+  color: var(--aubergine);
+  font: 600 1.32rem/1 var(--serif);
+  white-space: nowrap;
+}
+
+.rate__note {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.rate__link:hover .rate__name {
+  color: var(--purple);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.rate__link:hover .rate__dots { border-bottom-color: var(--purple); }
+
+@media (min-width: 480px) {
+  .ratecard { padding: 26px 24px 18px; }
+
+  .ratecard::before {
+    inset: 8px;
+    border-radius: 15px;
+  }
+
+  .rate__link { column-gap: 10px; }
+  .rate__name { font-size: inherit; }
+  .rate__price { font-size: 1.5rem; }
+}
+
+@media (min-width: 700px) {
+  .ratecard { padding: 34px 38px 26px; }
+  .ratecard::before { inset: 10px; }
+}
+
+.pricelist {
+  display: grid;
+  gap: 30px;
+}
+
+.pricelist__intro h2 { margin-bottom: 16px; }
+
+.pricelist__intro p {
+  max-width: 26rem;
+  color: var(--muted);
+}
+
+.pricelist__intro .btn { margin-top: 22px; }
+
+@media (min-width: 960px) {
+  .pricelist {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    align-items: center;
+    gap: 88px;
+  }
 }
 
 /* ---------- Sections ---------- */
 
-.section { padding-block: 72px; }
+.section { padding-block: 64px; }
 .section--white { background: var(--white); }
-.section--tight { padding-block: 32px 72px; }
+.section--tight { padding-block: 24px 64px; }
 
 @media (min-width: 900px) {
-  .section { padding-block: 128px; }
-  .section--tight { padding-block: 44px 120px; }
+  .section { padding-block: 108px; }
+  .section--tight { padding-block: 34px 104px; }
 }
 
-.head {
-  max-width: 44rem;
-  margin: 0 auto 48px;
-  text-align: center;
-}
+/* A section's heading, and the sentence that goes with it. On a wide screen they sit side by side. */
+.head { margin-bottom: 34px; }
+.head h2 { max-width: 20ch; }
 
-.head .eyebrow { justify-content: center; }
-
-.head .eyebrow::after {
-  content: '';
-  flex: none;
-  width: 40px;
-  height: 1px;
-  background: var(--gold);
-}
-
-.head p:not(.eyebrow) {
+.head p {
   max-width: 34rem;
-  margin: 18px auto 0;
+  margin: 14px 0 0;
   color: var(--muted);
 }
 
-.dark .head p:not(.eyebrow) { color: var(--on-dark); }
+.dark .head p { color: var(--on-dark); }
 
 @media (min-width: 900px) {
-  .head { margin-bottom: 72px; }
+  .head { margin-bottom: 56px; }
+
+  .head:has(p) {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: end;
+    gap: 56px;
+  }
+
+  .head:has(p) p {
+    justify-self: end;
+    margin: 0 0 0.35em;
+  }
 }
 
-.more {
-  margin-top: 56px;
-  text-align: center;
+.more { margin-top: 44px; }
+
+/* ---------- The shop: the ranges listed on the left, the designs on the right ---------- */
+
+.shopfloor { padding-block: 28px 20px; }
+
+.shopfloor__layout {
+  display: grid;
+  gap: 12px;
 }
 
-/* ---------- Product card: one component, two densities ---------- */
+.shopfloor__results { min-width: 0; }
+
+/* The list of ranges. One line for each: its name, how many designs it has, and its price underneath.
+   The line that is chosen is filled in (js/site.js marks it and shows that range). */
+.shopnav__title {
+  margin-bottom: 10px;
+  padding-inline: 12px;
+  font-size: 1.5rem;
+}
+
+.shopnav__list {
+  display: grid;
+  gap: 2px;
+}
+
+.shopnav__list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1px 12px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.shopnav__name {
+  color: var(--aubergine);
+  font-size: 0.98rem;
+  font-weight: 500;
+  transition: color 0.25s ease;
+}
+
+.shopnav__count { font-variant-numeric: tabular-nums; }
+.shopnav__price { grid-column: 1 / -1; }
+
+.shopnav__list a:hover { background: var(--lilac); }
+.shopnav__list a:focus-visible { outline-offset: -3px; }
+
+.shopnav__list a[aria-current] {
+  background: var(--aubergine);
+  color: var(--on-dark);
+}
+
+.shopnav__list a[aria-current] .shopnav__name { color: var(--ivory); }
+.shopnav__list a[aria-current] .shopnav__price { color: var(--gold); }
+.shopnav__list a[aria-current]:focus-visible { outline-color: var(--gold); }
+
+/* Above the designs: the search box, the filters (colour, bed size, price), and a line that says how
+   many designs are showing. On a phone the list of ranges has no room, so it is the "Range" box here,
+   and the three filters open from the "Filters" button. On wider screens they are always in view. */
+.shoptools {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.shoptools .field { margin-top: 0; }
+
+.shoptools .field input,
+.shoptools .field select { background-color: var(--white); }
+
+.shoptools__search,
+.shoptools__range,
+.shoptools__filters { grid-column: 1 / -1; }
+
+.shoptools__filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* On a phone the button and the count share a line, and the filters open under them. */
+.shoptools__more {
+  grid-row: 3;
+  justify-self: start;
+}
+
+.shoptools__filters { grid-row: 4; }
+
+.shoptools__status {
+  grid-row: 3;
+  grid-column: 2;
+  min-height: 1.6em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+.shoptools__clear {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--purple);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.shoptools__clear:hover { color: var(--aubergine); }
+
+/* From a tablet up the filters stand in the row themselves, whether or not the phone's button opened them. */
+@media (min-width: 700px) {
+  .shoptools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shoptools__range { grid-column: auto; }
+  .shoptools__filters[hidden],
+  .shoptools__filters { display: contents !important; }
+  .shoptools .shoptools__more { display: none; }
+
+  .shoptools__status {
+    grid-row: auto;
+    grid-column: span 2;
+    text-align: left;
+  }
+
+  .shoptools__clear { grid-column: span 2; }
+}
+
+@media (min-width: 900px) {
+  .shoptools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shoptools .shoptools__range { display: none; }
+  .shoptools__clear { grid-column: auto; }
+}
+
+@media (min-width: 1240px) {
+  .shoptools { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); }
+  .shoptools__search { grid-column: auto; }
+  .shoptools__status { grid-column: span 3; }
+}
+
+/* A search that finds nothing says so, and offers the ways out. */
+.shopfloor__empty {
+  max-width: 36rem;
+  padding-bottom: 56px;
+}
+
+.shopfloor__empty p { margin: 0 0 16px; }
+.shopfloor__empty-text { font-weight: 500; }
+
+.shopfloor__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* A range with nothing in it for the words searched is still listed, more quietly. */
+.shopnav__list a.is-empty:not([aria-current]) { opacity: 0.55; }
+
+/* The pages of designs: Previous, the page numbers, Next. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 52px;
+}
+
+.pager button {
+  min-width: 46px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--aubergine);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.pager button:hover:not(:disabled) { border-color: var(--aubergine); }
+
+.pager button[aria-current] {
+  border-color: var(--aubergine);
+  background: var(--aubergine);
+  color: var(--ivory);
+}
+
+.pager button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (max-width: 899px) {
+  .shopnav__title,
+  .shopnav__list { display: none; }
+}
+
+@media (min-width: 900px) {
+  .shopfloor { padding-block: 56px 36px; }
+
+  .shopfloor__layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+    align-items: start;
+    gap: 36px;
+  }
+
+  /* The list stays in view while the designs beside it are scrolled. */
+  .shopnav {
+    position: sticky;
+    top: calc(var(--header) + 20px);
+    max-height: calc(100vh - var(--header) - 40px - var(--consent-space, 0px));
+    max-height: calc(100dvh - var(--header) - 40px - var(--consent-space, 0px));
+    padding: 16px 8px 8px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--white);
+  }
+
+}
+
+@media (min-width: 1100px) {
+  .shopfloor__layout {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 56px;
+  }
+}
+
+/* A link that names a range (shop/#range-...) shows that range alone from the first drawing,
+   before the script has taken over. */
+.shopfloor:not(.is-live):has(.range:target) .range:not(:target) { display: none; }
+
+/* A range takes the same room whether it is shown alone or with the others, so nothing moves
+   when the script takes over. */
+.range { padding-bottom: 48px; }
+
+/* The range's name with its price beside it, said once for every design underneath. */
+.range__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 20px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.range__head h2 { font-size: clamp(1.75rem, 3vw, 2.4rem); }
+
+.range__price {
+  margin: 0;
+  color: var(--aubergine);
+  font: 600 clamp(1.5rem, 2.6vw, 2rem)/1.04 var(--serif);
+  white-space: nowrap;
+}
+
+.range__pack {
+  grid-column: 1 / -1;
+  max-width: 46rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (min-width: 900px) {
+  .range { padding-bottom: 68px; }
+  .range__head { margin-bottom: 28px; }
+}
+
+/* ---------- A design in a list: photo, name, price, one button ---------- */
 
 .products {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 44px 16px;
+  gap: 30px 14px;
 }
 
 @media (min-width: 700px) {
-  .products { gap: 56px 28px; }
+  .products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 24px;
+  }
 }
 
 @media (min-width: 1000px) {
   .products {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 32px;
+    gap: 48px 28px;
   }
-
-  .products--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* Shop grid: one large card per row on a phone, so the photograph leads. */
-.products--shop {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 64px;
-}
-
-@media (min-width: 640px) {
-  .products--shop {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 64px 32px;
+@media (min-width: 900px) {
+  .shopfloor .products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 20px;
   }
 }
 
 @media (min-width: 1100px) {
-  .products--shop {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 32px;
-  }
+  .shopfloor .products { gap: 48px 28px; }
 }
 
 .product {
@@ -774,70 +1185,64 @@ ol {
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 3 / 4;
-  background: var(--stone);
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-photo);
+  background: var(--lilac);
 }
 
 .product__media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 1.4s var(--ease);
+  transition: transform 0.9s var(--ease), filter 0.5s ease;
 }
 
+/* Photographs with the bed to one side are cut to that side, so the print fills the square. */
+.product--right .product__media img { object-position: 100% 50%; }
+.product--left .product__media img { object-position: 0% 50%; }
+.product--top .product__media img { object-position: 50% 0%; }
+.product--bottom .product__media img { object-position: 50% 100%; }
+.product--lower .product__media img { object-position: 50% 72%; }
+
 @media (hover: hover) {
-  .product:hover .product__media img { transform: scale(1.04); }
+  .product:hover .product__media img {
+    transform: scale(1.05);
+    filter: brightness(1.05) saturate(1.06);
+  }
 }
 
 .product__body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding-top: 20px;
+  padding-top: 14px;
 }
 
-.product__number {
-  margin: 0 0 6px;
-  color: var(--purple);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-}
-
-.product__name { font-size: clamp(1.45rem, 2vw, 1.75rem); }
+.product__name { font-size: clamp(1.25rem, 1.8vw, 1.45rem); }
 
 .product__name a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
 .product__name a:hover { color: var(--purple); }
 
-.product__meta {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
 .product__price {
-  margin: 8px 0 0;
-  font-size: 0.98rem;
+  margin: 4px 0 0;
   font-weight: 500;
 }
 
 .product__actions {
-  display: grid;
-  justify-items: start;
-  gap: 16px;
   margin-top: auto;
-  padding-top: 22px;
+  padding-top: 14px;
 }
+
+/* Size buttons (on a printed set's own page) */
 
 .product__pick {
   min-width: 0;
-  margin: 20px 0 0;
+  margin: 24px 0 0;
   padding: 0;
   border: 0;
 }
@@ -845,25 +1250,20 @@ ol {
 .product__pick legend {
   margin-bottom: 10px;
   padding: 0;
-  color: var(--muted);
-  font: 500 0.68rem/1.4 var(--sans);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .product__pack {
   min-height: 3em;
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   line-height: 1.5;
 }
 
-/* Size chips */
-
 .chips {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -887,19 +1287,20 @@ ol {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid rgba(41, 11, 50, 0.24);
+  min-height: 46px;
+  padding: 8px 20px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
   background: var(--white);
   color: var(--aubergine);
-  font-size: 0.86rem;
-  letter-spacing: 0.03em;
+  font-size: 0.98rem;
   line-height: 1.2;
   text-align: center;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s var(--ease);
 }
 
 .chip:hover span { border-color: var(--aubergine); }
+.chip input:active + span { transform: scale(0.95); }
 
 .chip input:checked + span {
   border-color: var(--aubergine);
@@ -912,29 +1313,25 @@ ol {
   outline-offset: 2px;
 }
 
-/* ---------- Why choose us ---------- */
+/* ---------- Why order from us: one quiet band, four plain facts ---------- */
 
 .reasons {
   display: grid;
-  counter-reset: reason;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--lilac-deep);
 }
 
 .reasons li {
-  padding: 28px 0 32px;
-  border-top: 1px solid var(--line-gold);
-  counter-increment: reason;
+  padding: 26px 24px 28px;
+  background: var(--lilac);
 }
 
-.reasons li::before {
-  content: counter(reason, upper-roman);
-  display: block;
-  margin-bottom: 16px;
-  color: var(--purple);
-  font: italic 500 1.15rem/1 var(--serif);
-  letter-spacing: 0.08em;
+.reasons h3 {
+  margin-bottom: 8px;
+  font-size: 1.4rem;
 }
-
-.reasons h3 { margin-bottom: 10px; }
 
 .reasons p {
   color: var(--muted);
@@ -942,112 +1339,130 @@ ol {
 }
 
 @media (min-width: 700px) {
-  .reasons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 48px;
-  }
+  .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reasons li { padding: 30px 30px 34px; }
 }
 
 @media (min-width: 1100px) {
-  .reasons {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0 40px;
-  }
+  .reasons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* ---------- Order steps ---------- */
+/* ---------- Order steps: four numbers joined by a running stitch ---------- */
 
 .steps {
   display: grid;
-  gap: 40px;
   counter-reset: step;
 }
 
 .steps li {
-  padding-top: 26px;
-  border-top: 1px solid rgba(210, 180, 119, 0.4);
+  position: relative;
+  padding: 0 0 30px 64px;
   counter-increment: step;
 }
 
+.steps li:last-child { padding-bottom: 0; }
+
 .steps li::before {
-  content: '0' counter(step);
-  display: block;
-  margin-bottom: 18px;
+  content: counter(step);
+  position: absolute;
+  top: -6px;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1.5px dashed var(--gold);
+  border-radius: 50%;
+  background: var(--aubergine);
   color: var(--gold);
-  font: 500 3.2rem/1 var(--serif);
-  font-variant-numeric: lining-nums;
+  font: 600 1.5rem/1 var(--serif);
 }
 
+.steps li::after {
+  content: '';
+  position: absolute;
+  top: 40px;
+  bottom: 6px;
+  left: 22px;
+  border-left: 1.5px dashed var(--stitch);
+}
+
+.steps li:last-child::after { display: none; }
+.steps h3 { font-size: 1.4rem; }
+
 .steps p {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 1rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 900px) {
   .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 48px 40px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 36px;
+  }
+
+  .steps li,
+  .steps li:last-child { padding: 68px 0 0; }
+
+  .steps li::before { top: 0; }
+
+  .steps li::after {
+    top: 22px;
+    right: -36px;
+    bottom: auto;
+    left: 46px;
+    border-top: 1.5px dashed var(--stitch);
+    border-left: 0;
   }
 }
 
-@media (min-width: 1100px) {
-  .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-.steps__action {
-  margin-top: 56px;
-  text-align: center;
-}
+.steps__action { margin-top: 40px; }
 
 /* ---------- Brand story ---------- */
 
 .story {
   display: grid;
-  gap: 48px;
+  gap: 36px;
 }
 
 @media (min-width: 960px) {
   .story {
     grid-template-columns: 5fr 6fr;
     align-items: center;
-    gap: 96px;
+    gap: 88px;
   }
 }
 
 .story__media {
-  position: relative;
+  overflow: hidden;
   max-width: 480px;
-  margin: 0 16px 16px 0;
-}
-
-.story__media::before {
-  content: '';
-  position: absolute;
-  inset: 16px -16px -16px 16px;
-  border: 1px solid var(--gold);
+  margin: 0;
+  border-radius: var(--r-panel);
+  background: var(--lilac);
 }
 
 .story__media img {
-  position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
 }
 
-.story__body h2 { margin-bottom: 26px; }
+.story__body h2 { margin-bottom: 22px; }
 .story__body > p { max-width: 34rem; }
 
+/* The shop's slogan: the one line on the site set in italics. */
 .story__slogan {
-  margin: 30px 0;
+  margin: 26px 0;
   color: var(--purple);
   font: italic 500 2rem/1.1 var(--serif);
 }
 
 .facts {
   display: grid;
-  gap: 22px;
+  gap: 18px 28px;
   margin: 0;
-  padding-top: 28px;
+  padding-top: 24px;
   border-top: 1px solid var(--line);
 }
 
@@ -1056,17 +1471,15 @@ ol {
 }
 
 .facts dt {
-  margin-bottom: 6px;
-  color: var(--purple);
-  font: 500 0.68rem/1.4 var(--sans);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
 .facts dd {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.55;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .facts a { color: inherit; }
@@ -1075,69 +1488,61 @@ ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px 28px;
-  margin-top: 36px;
+  gap: 18px 28px;
+  margin-top: 32px;
 }
 
-/* ---------- Final call to action: a framed aubergine banner ---------- */
+/* ---------- Closing banner: aubergine, with the stitched hem ---------- */
 
-.cta { padding-block: 0 72px; }
-
-.cta--spaced,
-.section--white + .cta { padding-top: 72px; }
+.cta { padding-block: 0 64px; }
+.section--white + .cta { padding-top: 64px; }
 
 .cta__box {
   position: relative;
-  padding: 72px 28px;
+  padding: 60px 26px;
+  border-radius: 26px;
   text-align: center;
 }
 
 .cta__box::before {
   content: '';
   position: absolute;
-  inset: 12px;
-  border: 1px solid var(--line-gold);
+  inset: 10px;
+  border: 1.5px dashed var(--stitch);
+  border-radius: 17px;
   pointer-events: none;
 }
 
-.cta .eyebrow { justify-content: center; }
-
-.cta .eyebrow::after {
-  content: '';
-  flex: none;
-  width: 40px;
-  height: 1px;
-  background: var(--gold);
+.cta__box h2 {
+  max-width: 18ch;
+  margin-inline: auto;
 }
 
-.cta p:not(.eyebrow) {
+.cta__box p {
   max-width: 30rem;
-  margin: 18px auto 0;
+  margin: 16px auto 0;
 }
 
-.cta .btn { margin-top: 34px; }
-
-.cta__number {
-  font-size: 0.74rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
+.cta__box .btn { margin-top: 28px; }
+.cta__box .cta__number { font-size: 0.95rem; }
 
 @media (min-width: 900px) {
-  .cta { padding-bottom: 128px; }
+  .cta { padding-bottom: 108px; }
+  .section--white + .cta { padding-top: 108px; }
+  .cta__box { padding: 88px 48px; }
 
-  .cta--spaced,
-  .section--white + .cta { padding-top: 128px; }
-  .cta__box { padding: 104px 48px; }
-  .cta__box::before { inset: 18px; }
+  .cta__box::before {
+    inset: 14px;
+    border-radius: 13px;
+  }
 }
 
-/* ---------- Size guide ---------- */
+/* ---------- Size guide: the four sheets drawn to one scale ---------- */
 
 .sizes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 30px 16px;
 }
 
 @media (min-width: 900px) {
@@ -1150,104 +1555,94 @@ ol {
 .size {
   display: grid;
   align-content: start;
-  padding: 14px 14px 22px;
-  border: 1px solid var(--line);
-  background: var(--white);
-  text-align: center;
 }
-
-.section--white .size { background: var(--ivory); }
 
 .size__draw {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   aspect-ratio: 1 / 1;
-  margin-bottom: 18px;
-  padding: 16px;
-  background: var(--ivory);
+  margin-bottom: 16px;
+  padding: 18px;
+  border-radius: var(--r-photo);
+  background: var(--paper);
 }
-
-.section--white .size__draw { background: var(--white); }
 
 .size__draw svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
+  transform-origin: 50% 100%;
 }
 
 .size__sheet {
   fill: var(--white);
   stroke: var(--aubergine);
-  stroke-width: 1;
+  stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
 .size__hem {
   fill: none;
   stroke: var(--gold);
-  stroke-width: 1;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
   vector-effect: non-scaling-stroke;
 }
 
 .size__name {
   color: var(--aubergine);
-  font: 600 1.55rem/1.15 var(--serif);
-  font-variant-numeric: lining-nums;
+  font: 600 1.5rem/1.15 var(--serif);
 }
 
 .size__dims {
-  margin-top: 6px;
-  font-size: 1.05rem;
+  margin-top: 4px;
   font-weight: 500;
-  letter-spacing: 0.02em;
 }
 
 .size__pack {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  margin-top: 6px;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   line-height: 1.5;
 }
 
 .note {
-  margin-top: 32px;
+  max-width: 46rem;
+  margin-top: 30px;
   color: var(--muted);
   font-size: 0.95rem;
-  text-align: center;
 }
 
 /* ---------- Mattress covers ---------- */
 
 .covers-layout {
   display: grid;
-  gap: 44px;
+  gap: 36px;
 }
 
-.covers-layout__intro h2 { margin-bottom: 20px; }
+.covers-layout__intro h2 { margin-bottom: 16px; }
 
-.covers-layout__intro p:not(.eyebrow) {
+.covers-layout__intro p {
   max-width: 30rem;
   color: var(--muted);
 }
 
-.covers-layout__intro .link { margin-top: 26px; }
+.covers-layout__intro .link { margin-top: 6px; }
 
 @media (min-width: 960px) {
   .covers-layout {
     grid-template-columns: 5fr 7fr;
     align-items: center;
-    gap: 88px;
+    gap: 80px;
   }
 }
 
 .covers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 20px;
+  gap: 26px 18px;
 }
 
 @media (min-width: 560px) {
@@ -1257,7 +1652,7 @@ ol {
 .cover {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 2px;
   color: inherit;
   text-align: center;
   text-decoration: none;
@@ -1267,39 +1662,42 @@ ol {
 .cover img {
   width: 100%;
   max-width: 160px;
-  margin-bottom: 12px;
-  border: 1px solid var(--line);
+  margin-bottom: 10px;
+  border-radius: 12px;
+  transition: transform 0.5s var(--spring), filter 0.4s ease;
+}
+
+@media (hover: hover) {
+  .cover:hover img {
+    transform: translateY(-5px) rotate(-2deg);
+    filter: brightness(1.05);
+  }
 }
 
 .cover__name {
   color: var(--aubergine);
-  font: 600 1.3rem/1.2 var(--serif);
-  font-variant-numeric: lining-nums;
+  font: 600 1.25rem/1.2 var(--serif);
 }
 
 .cover__ask {
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--gold);
   color: var(--purple);
-  font: 500 0.66rem/1.5 var(--sans);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  transition: border-color 0.3s ease;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
 }
 
-.cover:hover .cover__ask { border-bottom-color: var(--aubergine); }
-
-/* ---------- Product page ---------- */
+/* ---------- A design's own page ---------- */
 
 .crumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-bottom: 32px;
+  gap: 4px 10px;
+  margin-bottom: 22px;
   color: var(--muted);
-  font: 500 0.72rem/1.4 var(--sans);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 0.92rem;
 }
 
 .crumbs a {
@@ -1310,53 +1708,44 @@ ol {
 
 /* The words are small, so the area that answers a tap reaches a little past them. */
 .crumbs a::before {
-  content: "";
+  content: '';
   position: absolute;
-  inset: -14px -6px;
+  inset: -12px -6px;
 }
 
 .crumbs a:hover { text-decoration: underline; }
 
 .pd {
   display: grid;
-  gap: 36px;
+  gap: 26px;
 }
 
-@media (min-width: 900px) {
-  .pd {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 72px;
-  }
-
-  .pd__gallery {
-    position: sticky;
-    top: calc(var(--header) + 32px);
-  }
+.pd__stage {
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--lilac);
 }
 
-.pd__image {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  background: var(--stone);
-}
+/* The whole photograph, in its own shape: nothing of the bed is cut away here. */
+.pd__image { width: 100%; }
 
 .pd__thumbs {
   display: flex;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .pd__thumb {
+  overflow: hidden;
   width: 76px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: none;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lilac);
+  box-shadow: 0 0 0 1.5px transparent;
   cursor: pointer;
   opacity: 0.6;
-  transition: opacity 0.3s ease, border-color 0.3s ease;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--ease);
 }
 
 .pd__thumb img {
@@ -1367,75 +1756,235 @@ ol {
 
 .pd__thumb:hover,
 .pd__thumb[aria-current='true'] {
-  border-color: var(--aubergine);
+  box-shadow: 0 0 0 2px var(--aubergine);
   opacity: 1;
 }
 
-.pd__info h1 {
-  margin-bottom: 20px;
-  font-size: clamp(2.3rem, 4.2vw, 3.6rem);
+.pd__thumb:active { transform: scale(0.95); }
+
+.pd__range {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
 }
 
+.pd__range a { font-weight: 500; }
+.pd__info h1 { font-size: clamp(2.2rem, 4vw, 3.3rem); }
 .pd__info > p { max-width: 34rem; }
-.pd__info .product__pick { margin-top: 32px; }
-
-.pd__info .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.pd__info .chip span {
-  min-height: 48px;
-  padding: 8px 22px;
-  font-size: 0.94rem;
-}
-
-.pd__info .product__pack {
-  min-height: 0;
-  margin-top: 16px;
-  font-size: 0.95rem;
-}
 
 .pd__price {
-  margin: 28px 0 0;
+  margin: 14px 0 0;
   color: var(--aubergine);
-  font: 500 2.1rem/1.1 var(--serif);
-  font-variant-numeric: lining-nums;
+  font: 600 2.2rem/1.1 var(--serif);
+}
+
+.pd__pack {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.pd__info .product__pack { min-height: 0; }
+
+/* The parts the customer presses are kept to a comfortable width on a wide screen. */
+.pd__info .product__pick,
+.qty,
+.chat,
+.pd__order,
+.pd__share { max-width: 30rem; }
+
+/* Quantity: one less, the number, one more */
+
+.qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.qty label { font-weight: 500; }
+
+.qty__box {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--white);
+}
+
+.qty__btn {
+  width: 48px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--aubergine);
+  font: 400 1.4rem/1 var(--sans);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s var(--ease);
+}
+
+.qty__btn:hover { background: var(--lilac); }
+.qty__btn:active { transform: scale(0.9); }
+
+.qty input {
+  width: 3.2ch;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.qty input::-webkit-outer-spin-button,
+.qty input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* The message, shown as it will look in WhatsApp before the customer sends it. */
+
+.chat {
+  margin: 22px 0 0;
+  padding: 14px 14px 16px;
+  border-radius: var(--r-panel);
+  background: var(--lilac);
+}
+
+.chat__title {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chat__bubble {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 10px 14px 12px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--bubble);
+  color: var(--ink);
+  box-shadow: 0 1px 1px rgba(36, 26, 40, 0.14);
+  transform-origin: 100% 100%;
+}
+
+.chat__text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The picture WhatsApp shows above a message that carries a link to the design. */
+.chat__card {
+  overflow: hidden;
+  width: min(100%, 19rem);
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: rgba(36, 26, 40, 0.07);
+}
+
+.chat__card img { width: 100%; }
+
+.chat__card-text {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 8px 10px 9px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.chat__card-name { font-weight: 500; }
+.chat__card-host { color: var(--muted); }
+
+.chat__note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 .pd__order {
   width: 100%;
-  max-width: 440px;
-  margin-top: 20px;
+  min-height: 58px;
+  margin-top: 14px;
+  font-size: 1.08rem;
 }
 
-.pd__note {
-  margin: 14px 0 0;
+.pd__share { margin-top: 10px; }
+.pd__share-button { width: 100%; }
+
+/* Tall enough for the longer of its two wordings, so nothing below moves when js/site.js changes it. */
+.pd__share-note {
+  min-height: 4.5em;
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
-.pd__stage { background: var(--stone); }
+.pd__info > .pd__note {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.pd__about { margin-top: 28px; }
+.pd__about p { max-width: 34rem; }
 
 .pd__details {
-  margin-top: 40px;
-  padding-top: 32px;
+  margin-top: 30px;
+  padding-top: 26px;
   border-top: 1px solid var(--line);
 }
 
 .pd__details h2 {
-  margin-bottom: 14px;
-  font-size: 1.6rem;
-  font-weight: 600;
+  margin-bottom: 12px;
+  font-size: 1.5rem;
   line-height: 1.15;
 }
 
 .pd__details p {
   max-width: 34rem;
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+@media (min-width: 640px) {
+  .pd__share-note { min-height: 3em; }
+}
+
+@media (min-width: 900px) {
+  .pd {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 64px;
+  }
+
+  /* The photograph stays in view while the details are read. An upright photograph is kept inside the window. */
+  .pd__gallery {
+    position: sticky;
+    top: calc(var(--header) + 28px);
+  }
+
+  .pd__image {
+    max-height: max(420px, calc(100vh - var(--header) - 56px));
+    object-fit: contain;
+  }
+
+  .pd__gallery:has(.pd__thumbs) .pd__image { max-height: max(420px, calc(100vh - var(--header) - 172px)); }
 }
 
 /* ---------- Tables ---------- */
@@ -1452,7 +2001,7 @@ ol {
 
 .table th,
 .table td {
-  padding: 12px 16px 12px 0;
+  padding: 11px 16px 11px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -1461,11 +2010,10 @@ ol {
 .table td:last-child { padding-right: 0; }
 
 .table thead th {
-  border-bottom-color: var(--gold);
-  color: var(--purple);
-  font: 500 0.68rem/1.4 var(--sans);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  border-bottom-color: var(--line-strong);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .table tbody th {
@@ -1473,51 +2021,51 @@ ol {
   font-weight: 500;
 }
 
+/* ---------- Page not found ---------- */
+
 .missing {
   display: grid;
   justify-items: start;
   gap: 18px;
-  padding-block: 56px;
+  padding-block: 40px;
 }
 
 /* ---------- Contact page ---------- */
 
 .contact {
   display: grid;
-  gap: 32px;
+  gap: 24px;
 }
 
 @media (min-width: 960px) {
   .contact {
     grid-template-columns: 5fr 6fr;
     align-items: start;
-    gap: 64px;
+    gap: 56px;
   }
 }
 
 .contact__ways {
   display: grid;
-  gap: 24px;
+  gap: 16px;
 }
 
 .way {
-  padding: 32px 28px 36px;
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--gold);
-  background: var(--white);
+  padding: 28px 24px 30px;
+  border-radius: var(--r-panel);
+  background: var(--lilac);
 }
 
 .way__label {
-  margin: 0 0 12px;
-  color: var(--purple);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 
 .way h2 {
-  margin-bottom: 12px;
-  font-size: clamp(1.9rem, 3vw, 2.4rem);
+  margin-bottom: 10px;
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
 }
 
 .way p:not(.way__label) {
@@ -1525,47 +2073,30 @@ ol {
   font-size: 1rem;
 }
 
-.way address {
-  color: var(--muted);
-  font-size: 1rem;
-  font-style: normal;
-  line-height: 1.6;
-}
-
-.way .btn,
-.way .link { margin-top: 16px; }
-
-@media (min-width: 900px) {
-  .way { padding: 40px 40px 44px; }
-}
+.way .btn { margin-top: 16px; }
 
 .form {
-  padding: 32px 24px 36px;
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--gold);
+  padding: 28px 22px 32px;
+  border-radius: var(--r-panel);
   background: var(--white);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
-.form h2 { font-size: clamp(1.9rem, 3vw, 2.4rem); }
+.form h2 { font-size: clamp(1.8rem, 3vw, 2.3rem); }
 
 .form__intro {
-  margin: 12px 0 8px;
+  margin: 10px 0 4px;
   color: var(--muted);
   font-size: 1rem;
 }
 
 .field {
   display: grid;
-  gap: 8px;
-  margin-top: 22px;
+  gap: 6px;
+  margin-top: 20px;
 }
 
-.field label {
-  color: var(--purple);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
+.field label { font-weight: 500; }
 
 .field input,
 .field select,
@@ -1573,28 +2104,37 @@ ol {
   width: 100%;
   min-height: 52px;
   padding: 12px 14px;
-  border: 1px solid rgba(41, 11, 50, 0.26);
-  border-radius: 0;
-  background: var(--ivory);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .field textarea { resize: vertical; }
 
+/* The size list is switched off for a design that has no sizes to choose from. */
+.field select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .field__help {
   margin: 0;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   line-height: 1.5;
 }
 
+.form > .field__help { margin-top: 8px; }
+
 /* Shown only when something typed in the form has to be changed before sending. */
 .form__error {
-  margin: 24px 0 0;
+  margin: 22px 0 0;
   padding: 14px 16px;
-  border-left: 2px solid #8c1c2c;
+  border-radius: 12px;
   background: #f9ecee;
   color: #6d1422;
   font-size: 0.95rem;
@@ -1605,6 +2145,7 @@ ol {
 .field select:focus,
 .field textarea:focus {
   border-color: var(--aubergine);
+  background: var(--white);
   outline: 2px solid rgba(84, 32, 95, 0.28);
   outline-offset: 0;
 }
@@ -1618,7 +2159,7 @@ ol {
   .form__row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
 
-.form .btn { margin-top: 28px; }
+.form .btn { margin-top: 26px; }
 
 .form__hint {
   margin: 14px 0 0;
@@ -1627,30 +2168,31 @@ ol {
 }
 
 @media (min-width: 900px) {
-  .form { padding: 44px 44px 48px; }
+  .way { padding: 36px 36px 40px; }
+  .form { padding: 40px 40px 44px; }
 }
 
 /* ---------- Questions ---------- */
 
 .faq {
   display: grid;
-  gap: 36px;
+  gap: 30px;
 }
 
 @media (min-width: 960px) {
   .faq {
     grid-template-columns: 4fr 7fr;
     align-items: start;
-    gap: 88px;
+    gap: 80px;
   }
 }
 
-.faq__intro > p:not(.eyebrow) {
-  margin-top: 20px;
+.faq__intro > p {
+  margin-top: 16px;
   color: var(--muted);
 }
 
-.faq__intro .link { margin-top: 28px; }
+.faq__intro .link { margin-top: 6px; }
 
 .faq__list details { border-bottom: 1px solid var(--line); }
 .faq__list details:first-child { border-top: 1px solid var(--line); }
@@ -1660,28 +2202,40 @@ ol {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 24px 0;
+  padding: 18px 0;
   color: var(--aubergine);
-  font: 600 1.45rem/1.25 var(--serif);
-  font-variant-numeric: lining-nums;
+  font: 600 1.38rem/1.25 var(--serif);
   list-style: none;
   cursor: pointer;
+  transition: color 0.2s ease;
 }
 
+.faq__list summary:hover { color: var(--purple); }
 .faq__list summary::-webkit-details-marker { display: none; }
 
+/* A plus that turns into a cross when the answer is open. */
 .faq__list summary::after {
   content: '+';
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lilac);
   color: var(--purple);
-  font: 400 1.5rem/1 var(--sans);
-  transition: transform 0.3s ease;
+  font: 400 1.45rem/1 var(--sans);
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.35s var(--ease);
 }
 
-.faq__list details[open] summary::after { transform: rotate(45deg); }
+.faq__list details[open] summary::after {
+  background: var(--aubergine);
+  color: var(--ivory);
+  transform: rotate(45deg);
+}
 
 .faq__list details > div {
-  padding: 0 0 26px;
+  padding: 0 0 24px;
   color: var(--muted);
 }
 
@@ -1694,20 +2248,17 @@ ol {
 /* ---------- Footer ---------- */
 
 .site-footer {
-  padding-block: 64px 28px;
-  border-top: 1px solid rgba(210, 180, 119, 0.32);
+  padding-block: 56px 26px;
   font-size: 0.98rem;
 }
 
 .site-footer__grid {
   display: grid;
-  gap: 40px;
+  gap: 36px;
 }
 
 @media (min-width: 800px) {
-  .site-footer {
-    padding-block: 88px 32px;
-  }
+  .site-footer { padding-block: 80px 30px; }
 
   .site-footer__grid {
     grid-template-columns: 1.5fr 1fr 1.3fr;
@@ -1716,7 +2267,7 @@ ol {
 }
 
 .site-footer .brand {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   padding: 0;
 }
 
@@ -1727,51 +2278,59 @@ ol {
 }
 
 .site-footer__label {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   color: var(--gold);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
-.site-footer li + li { margin-top: 8px; }
+.site-footer li + li { margin-top: 2px; }
 
 .site-footer a:not(.brand) {
+  display: inline-block;
+  padding: 3px 0;
   color: var(--ivory);
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
-.site-footer a:not(.brand):hover { color: var(--gold); }
+.site-footer a:not(.brand):hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
 
 .site-footer address {
   font-style: normal;
   line-height: 1.6;
 }
 
-.site-footer address + p { margin-top: 12px; }
+.site-footer address + p { margin-top: 10px; }
 
 .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px 40px;
-  margin: 56px 0 0;
-  padding-top: 24px;
-  border-top: 1px solid rgba(210, 180, 119, 0.22);
-  color: rgba(247, 242, 234, 0.7);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  gap: 8px 36px;
+  margin: 48px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(247, 242, 234, 0.14);
+  color: rgba(247, 242, 234, 0.72);
+  font-size: 0.9rem;
 }
 
 .site-footer__bottom p { margin: 0; }
 
+/* The shop's own line, then the line naming who made the website. */
+.site-footer__owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 28px;
+}
+
 .site-footer__legal {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 28px;
+  gap: 0 24px;
 }
 
 .site-footer .site-footer__legal li { margin: 0; }
@@ -1780,58 +2339,75 @@ ol {
 .site-footer__legal button {
   display: inline-block;
   padding: 6px 0;
-  color: rgba(247, 242, 234, 0.7);
+  color: rgba(247, 242, 234, 0.72);
 }
 
 .site-footer__legal button {
   border: 0;
   background: none;
   font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
   cursor: pointer;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
-.site-footer__legal button:hover { color: var(--gold); }
+.site-footer__legal button:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
 
-/* Leaves room so the floating button never covers the end of the last line.
+/* Leaves room so the round button never covers the end of the last line.
    On very wide screens the button sits outside the page column, so no room is needed. */
 @media (max-width: 1439px) {
   .site-footer__bottom { padding-right: 76px; }
 }
 
-/* ---------- Floating WhatsApp button ---------- */
+/* ---------- The round WhatsApp button ---------- */
 
 .float {
   position: fixed;
-  right: 18px;
-  bottom: calc(18px + var(--consent-space, 0px));
+  right: 16px;
+  bottom: calc(16px + var(--consent-space, 0px));
   z-index: 90;
   display: grid;
   place-items: center;
   width: 58px;
   height: 58px;
-  border: 1px solid var(--gold);
   border-radius: 50%;
-  background: var(--aubergine);
-  color: var(--ivory);
-  box-shadow: 0 12px 28px -12px rgba(41, 11, 50, 0.6);
-  transition: background-color 0.3s ease, color 0.3s ease, transform 0.35s var(--ease);
+  background: var(--wa);
+  color: var(--white);
+  box-shadow: 0 12px 24px -12px rgba(11, 97, 73, 0.95);
+  transition: background-color 0.25s ease, transform 0.35s var(--spring);
 }
 
 .float .icon {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
 }
 
 .float:hover {
-  background: var(--purple);
-  color: var(--gold);
-  transform: translateY(-3px);
+  background: var(--wa-deep);
+  transform: translateY(-3px) scale(1.05);
 }
 
-.float:focus-visible { outline-color: var(--gold); }
+.float:active { transform: scale(0.94); }
+
+/* A ring that shows on light and on dark alike: the button passes over both. */
+.float:focus-visible {
+  outline: 3px solid var(--aubergine);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--white);
+}
+
+/* A ring that spreads out from the button twice, a moment after the page opens (see "Motion"). */
+.float::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--wa);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* Out of the way while an advertisement passes underneath (see js/privacy.js). */
 .float.is-aside {
@@ -1849,21 +2425,24 @@ ol {
 
 /* ---------- Guides list (home page, end of each article) ---------- */
 
-.guides { display: grid; }
+.guides {
+  display: grid;
+  gap: 30px;
+}
 
 .guide {
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 12px;
-  padding: 28px 0 32px;
-  border-top: 1px solid var(--line-gold);
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 2px dotted var(--gold);
 }
 
 .guide h3 a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
 .guide h3 a:hover { color: var(--purple); }
@@ -1874,12 +2453,12 @@ ol {
   font-size: 1rem;
 }
 
-.guide .link { margin-top: 8px; }
+.guide .link { margin-top: 2px; }
 
 @media (min-width: 900px) {
   .guides {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 48px;
+    gap: 0 44px;
   }
 }
 
@@ -1887,7 +2466,7 @@ ol {
 
 .posts {
   display: grid;
-  gap: 56px 32px;
+  gap: 44px 28px;
 }
 
 @media (min-width: 640px) {
@@ -1907,7 +2486,8 @@ ol {
   display: block;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  background: var(--stone);
+  border-radius: var(--r-photo);
+  background: var(--lilac);
 }
 
 .post__media img {
@@ -1915,11 +2495,14 @@ ol {
   height: 100%;
   object-fit: cover;
   object-position: 50% 42%;
-  transition: transform 1.4s var(--ease);
+  transition: transform 0.9s var(--ease), filter 0.5s ease;
 }
 
 @media (hover: hover) {
-  .post:hover .post__media img { transform: scale(1.04); }
+  .post:hover .post__media img {
+    transform: scale(1.05);
+    filter: brightness(1.05) saturate(1.06);
+  }
 }
 
 .post__body {
@@ -1927,69 +2510,65 @@ ol {
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  padding-top: 20px;
+  padding-top: 16px;
 }
 
 .post__meta {
-  margin: 0 0 8px;
-  color: var(--purple);
-  font: 500 0.7rem/1.4 var(--sans);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
 .post__title {
-  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
-  font-weight: 600;
+  font-size: clamp(1.45rem, 2.2vw, 1.75rem);
   line-height: 1.15;
 }
 
 .post__title a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.25s ease;
 }
 
 .post__title a:hover { color: var(--purple); }
 
 .post__body > p:not(.post__meta) {
   flex: 1;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
   font-size: 1rem;
 }
 
-.post__body .link { margin-top: 20px; }
+.post__body .link { margin-top: 14px; }
 
 /* ---------- Articles and policy pages ---------- */
 
-.article { padding-block: 32px 72px; }
+.article { padding-block: 24px 64px; }
 
 @media (min-width: 900px) {
-  .article { padding-block: 44px 120px; }
+  .article { padding-block: 34px 104px; }
 }
 
-.article__head h1 { font-size: clamp(2.4rem, 4.6vw, 3.8rem); }
+.article__head h1 { font-size: clamp(2.3rem, 4.6vw, 3.6rem); }
 
 .article__meta {
-  margin: 22px 0 0;
+  margin: 18px 0 0;
   color: var(--muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
 }
 
-.article__lead { margin: 36px 0 0; }
+.article__lead { margin: 30px 0 0; }
 
 .article__lead img {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: 50% 42%;
-  background: var(--stone);
+  border-radius: var(--r-panel);
+  background: var(--lilac);
 }
 
-.prose { margin-top: 40px; }
+.prose { margin-top: 36px; }
 
 .prose > * { margin-block: 0; }
 .prose > * + * { margin-top: 1.15em; }
@@ -2030,9 +2609,9 @@ ol {
 
 /* A short point worth remembering, or a note the reader must not miss */
 .prose .callout {
-  padding: 22px 24px;
-  border-left: 2px solid var(--gold);
-  background: var(--white);
+  padding: 20px 22px;
+  border-radius: var(--r-photo);
+  background: var(--lilac);
 }
 
 .prose .callout > * { margin-block: 0; }
@@ -2042,13 +2621,13 @@ ol {
 
 .prose figure img {
   width: 100%;
-  border: 1px solid var(--line);
+  border-radius: var(--r-photo);
 }
 
 .prose figcaption {
   margin-top: 10px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
 .prose address {
@@ -2058,16 +2637,17 @@ ol {
 
 .prose code {
   padding: 0.1em 0.4em;
-  border: 1px solid var(--line);
-  background: var(--white);
+  border-radius: 6px;
+  background: var(--lilac);
   font-family: ui-monospace, Consolas, 'Courier New', monospace;
   font-size: 0.88em;
 }
 
 .prose .table-scroll {
-  padding: 6px 20px;
-  border: 1px solid var(--line);
+  padding: 6px 18px;
+  border-radius: var(--r-photo);
   background: var(--white);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .prose .table tbody tr:last-child th,
@@ -2080,16 +2660,14 @@ ol {
 .ad-slot {
   width: min(100% - 2 * var(--gutter), 970px);
   margin-inline: auto;
-  padding-bottom: 72px;
+  padding-bottom: 64px;
   text-align: center;
 }
 
 .ad-slot__label {
   margin: 0 0 10px;
   color: var(--muted);
-  font: 500 0.66rem/1.4 var(--sans);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
 }
 
 .ad-slot ins {
@@ -2098,7 +2676,7 @@ ol {
 }
 
 @media (min-width: 900px) {
-  .ad-slot { padding-bottom: 128px; }
+  .ad-slot { padding-bottom: 108px; }
 }
 
 /* ---------- Privacy bar and preferences ---------- */
@@ -2109,13 +2687,13 @@ ol {
   bottom: 0;
   left: 0;
   z-index: 150;
-  border-top: 1px solid var(--gold);
+  box-shadow: 0 -1px 0 rgba(247, 242, 234, 0.16);
 }
 
 .consent__inner {
   display: grid;
-  gap: 14px;
-  padding-block: 18px;
+  gap: 12px;
+  padding-block: 16px;
 }
 
 .consent__text {
@@ -2131,13 +2709,13 @@ ol {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: stretch;
-  gap: 4px 12px;
+  gap: 4px 10px;
 }
 
 /* "Accept" and "Reject" are the same size and style, side by side. */
 .consent__actions .btn {
-  padding-inline: 10px;
-  letter-spacing: 0.12em;
+  padding-inline: 8px;
+  font-size: 0.9rem;
 }
 
 .consent__manage {
@@ -2148,11 +2726,9 @@ ol {
   border: 0;
   background: none;
   color: var(--ivory);
-  font: 500 0.72rem/1.3 var(--sans);
-  letter-spacing: 0.16em;
+  font: 500 0.95rem/1.3 var(--sans);
   text-decoration: underline;
-  text-underline-offset: 0.35em;
-  text-transform: uppercase;
+  text-underline-offset: 0.3em;
   cursor: pointer;
 }
 
@@ -2168,7 +2744,7 @@ ol {
 
   .consent__actions .btn {
     padding-inline: 18px;
-    letter-spacing: 0.18em;
+    font-size: 0.95rem;
   }
 }
 
@@ -2188,20 +2764,21 @@ ol {
   height: fit-content;
   max-height: calc(100% - 32px);
   margin: auto;
-  padding: 32px 24px 28px;
+  padding: 28px 22px 24px;
   overflow: auto;
-  border: 1px solid var(--gold);
-  border-radius: 0;
+  border: 0;
+  border-radius: 22px;
   background: var(--white);
   color: var(--ink);
+  box-shadow: 0 30px 60px -30px rgba(20, 4, 26, 0.7);
 }
 
 .prefs:not([open]) { display: none; }
 .prefs::backdrop { background: rgba(41, 11, 50, 0.62); }
 
 .prefs h2 {
-  margin-bottom: 20px;
-  font-size: 2.1rem;
+  margin-bottom: 18px;
+  font-size: 2rem;
 }
 
 .prefs__row {
@@ -2256,10 +2833,227 @@ ol {
 }
 
 @media (min-width: 620px) {
-  .prefs { padding: 44px 44px 36px; }
+  .prefs { padding: 40px 40px 34px; }
 }
 
-/* ---------- Reduced motion ---------- */
+/* ==========================================================================
+   Motion
+
+   Everything below moves something. None of it changes where things end up,
+   so a page laid out without it (an older browser, or a visitor who has asked
+   for less motion) is the same page.
+
+   Three kinds:
+     1. The top of a page arriving, once, when it opens.
+     2. Answers to something the visitor did: a size chosen, a photo changed,
+        the menu opened, a question opened.
+     3. Things that follow the scrolling: photographs unroll like a sheet
+        being spread, the dots of the price list are stitched across.
+   ========================================================================== */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes settle {
+  from { scale: 1.07; }
+}
+
+@keyframes stitch {
+  from { transform: scaleX(0); }
+}
+
+@keyframes drop {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 -60px 0); }
+}
+
+@keyframes slide-in {
+  from { transform: translateY(-12px); }
+}
+
+@keyframes lift {
+  from { transform: translateY(16px) scale(0.98); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.02); }
+  100% { transform: none; }
+}
+
+@keyframes swap {
+  from {
+    opacity: 0.3;
+    filter: blur(8px);
+    scale: 1.03;
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes unroll {
+  from { clip-path: inset(0 0 38% 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes glide {
+  from { translate: 0 -5%; }
+  to { translate: 0 0; }
+}
+
+@keyframes grow {
+  from { scale: 1 0.55; }
+  to { scale: 1 1; }
+}
+
+@keyframes tighten {
+  from { scale: 0.6; }
+  to { scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. The top of each page arrives in order: heading, sentence, buttons, facts. */
+  .hero__copy > *,
+  .pagehero h1,
+  .pagehero__text,
+  .pagehero__sub,
+  .pagehero__jump { animation: rise 0.7s var(--ease) both; }
+
+  .hero__copy > :nth-child(2),
+  .pagehero__text { animation-delay: 0.09s; }
+
+  .hero__copy > :nth-child(3),
+  .pagehero__sub { animation-delay: 0.18s; }
+
+  .hero__copy > :nth-child(4),
+  .pagehero__jump { animation-delay: 0.27s; }
+
+  /* The photograph starts a touch too close and settles back. */
+  .hero__media img,
+  .pagehero__media img { animation: settle 1.5s var(--ease) both; }
+
+  /* The round button: a ring spreads out from it twice, then it is still. */
+  .float::after { animation: ring 1.8s ease-out 1.6s 2; }
+
+  /* 2. Answers to the visitor. */
+
+  /* The message bubble gives a small bounce when a size or a quantity changes its words. */
+  .chat__bubble.is-changed { animation: pop 0.38s var(--ease); }
+
+  /* A range chosen from the list arrives with a short rise, so it is plain that the designs changed. */
+  .shopfloor__results.is-changed .range:not([hidden]) { animation: rise 0.42s var(--ease) both; }
+
+  /* A photo chosen from the small ones comes into focus. */
+  .pd__stage.is-swapped picture:not([hidden]) img { animation: swap 0.45s var(--ease); }
+
+  .prefs[open] { animation: lift 0.3s var(--ease); }
+  .consent { animation: lift 0.45s var(--ease); }
+
+  /* A question opens and closes smoothly, in browsers that can measure the answer's height. */
+  @supports (interpolate-size: allow-keywords) {
+    .faq__list details { interpolate-size: allow-keywords; }
+
+    .faq__list details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition: block-size 0.35s var(--ease), content-visibility 0.35s allow-discrete;
+    }
+
+    .faq__list details[open]::details-content { block-size: auto; }
+  }
+
+  /* 3. Following the scrolling. Only in browsers that can tie an animation to the scroll position. */
+  @supports (animation-timeline: view()) {
+    /* A photograph is uncovered from the top down as it comes into view, like a sheet being spread. */
+    .product__media,
+    .post__media,
+    .story__media {
+      animation: unroll linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+
+    .product__media img,
+    .post__media img,
+    .story__media img {
+      animation: glide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+
+    /* Home page price list: the dots run from the name to the price. */
+    .pricelist .rate__dots {
+      animation: stitch linear both;
+      animation-timeline: view();
+      animation-range: cover 2% cover 24%;
+    }
+
+    /* Size guide: each sheet is unfolded to its full length. */
+    .size__draw svg {
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 30%;
+    }
+
+    /* Order steps: each stitched number draws tight. */
+    .steps li::before {
+      animation: tighten linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 22%;
+    }
+  }
+
+  /* Moving between pages: the old page fades into the new one. The header and the round
+     button stay where they are. A design opened from a card takes its photograph along:
+     the square on the card grows into the picture on the design's page. */
+  @view-transition { navigation: auto; }
+
+  .site-header { view-transition-name: site-header; }
+  .float { view-transition-name: wa-button; }
+
+  .pd__stage picture:first-child img,
+  .product.is-opening .product__media img { view-transition-name: design-photo; }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 0.3s; }
+
+  ::view-transition-group(design-photo) {
+    animation-duration: 0.5s;
+    animation-timing-function: var(--ease);
+  }
+
+  ::view-transition-old(design-photo),
+  ::view-transition-new(design-photo) {
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+  /* The phone menu comes down from under the header, and its links follow one after another. */
+  .nav.is-open { animation: drop 0.34s var(--ease); }
+  .nav.is-open > a { animation: slide-in 0.42s var(--ease) both; }
+  .nav.is-open > a:nth-child(2) { animation-delay: 0.03s; }
+  .nav.is-open > a:nth-child(3) { animation-delay: 0.06s; }
+  .nav.is-open > a:nth-child(4) { animation-delay: 0.09s; }
+  .nav.is-open > a:nth-child(5) { animation-delay: 0.12s; }
+}
+
+/* ---------- Less motion, for visitors who have asked for it ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

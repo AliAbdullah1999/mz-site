@@ -8,9 +8,8 @@
             <span aria-hidden="true">/</span>
             <span aria-current="page">{{a_crumb}}</span>
           </nav>
-          <p class="eyebrow">Bedding Guide</p>
           <h1>{{a_title}}</h1>
-          <p class="article__meta">By {{site_name}} · <time datetime="{{a_published}}">{{a_published_long}}</time>{{#if a_updated_long}} · Updated <time datetime="{{a_updated}}">{{a_updated_long}}</time>{{/if}}</p>
+          <p class="article__meta">By {{site_name}}, <time datetime="{{a_published}}">{{a_published_long}}</time>{{#if a_updated_long}}, updated <time datetime="{{a_updated}}">{{a_updated_long}}</time>{{/if}}</p>
         </div>
       </header>
       <figure class="article__lead">
@@ -31,14 +30,13 @@
     <section class="section section--white">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">From the Shop</p>
-          <h2>Printed bedsheet sets <em class="block">to consider.</em></h2>
+          <h2>Printed bedsheets to consider.</h2>
         </div>
-        <ul class="{{a_related_class}}">
+        <ul class="products">
 {{{a_related}}}
         </ul>
         <p class="more">
-          <a class="link" href="{{root}}shop/">View All Designs <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link" href="{{root}}shop/">See all designs</a>
         </p>
       </div>
     </section>
@@ -46,14 +44,13 @@
     <section class="section">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">Keep Reading</p>
-          <h2>More bedding <em>guides.</em></h2>
+          <h2>More bedding guides.</h2>
         </div>
         <ul class="guides">
 {{{a_more}}}
         </ul>
         <p class="more">
-          <a class="link" href="{{root}}blog/">Read All Guides <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link" href="{{root}}blog/">Read all guides</a>
         </p>
       </div>
     </section>

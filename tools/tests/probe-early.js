@@ -9,7 +9,7 @@
   var run = query.get('__run') || 'r';
   var log = window.__probe = {
     csp: [], errors: [], failed: [], opened: [], navigated: [],
-    cls: 0, shifts: [], lcp: null, guard: true, letGo: false
+    cls: 0, shifts: [], moves: [], lcp: null, guard: true, letGo: false
   };
 
   // Start each test from a known state: nothing saved, or a choice saved earlier.
@@ -64,6 +64,37 @@
     };
   });
 
+  // "Send with the photo attached" hands a file to another app through the phone's share list.
+  // A test browser has neither a touch screen nor another app, so for that one test the page is
+  // told it is on a phone, and the share list is replaced by a note of what it was handed.
+  var extra = query.get('__x') || '';
+  if (extra.indexOf('share') === 0) {
+    log.shared = [];
+    log.copied = [];
+    var realMatch = window.matchMedia.bind(window);
+    window.matchMedia = function (media) {
+      if (/pointer:\s*coarse/.test(media)) {
+        var nothing = function () {};
+        return { matches: true, media: media, onchange: null, addEventListener: nothing, removeEventListener: nothing, addListener: nothing, removeListener: nothing, dispatchEvent: function () { return false; } };
+      }
+      return realMatch(media);
+    };
+    var define = function (name, value) {
+      try { Object.defineProperty(navigator, name, { configurable: true, value: value }); }
+      catch (error) { log.errors.push('could not stand in for navigator.' + name + ': ' + error.message); }
+    };
+    // Some phones take a photo but refuse words with it. One test plays that phone.
+    define('canShare', function (data) { return !!data && !(extra === 'share-caption-refused' && data.files && data.text); });
+    define('share', function (data) {
+      log.shared.push({
+        text: data.text === undefined ? null : data.text,
+        files: Array.prototype.map.call(data.files || [], function (file) { return { name: file.name, type: file.type, size: file.size }; })
+      });
+      return Promise.resolve();
+    });
+    define('clipboard', { writeText: function (words) { log.copied.push(String(words)); return Promise.resolve(); } });
+  }
+
   // A test must never really open WhatsApp or leave the site. Note what would have happened instead.
   window.open = function (address) {
     log.opened.push(String(address));
@@ -100,6 +131,7 @@
       list.getEntries().forEach(function (entry) {
         if (entry.hadRecentInput) return;
         log.cls += entry.value;
+        log.moves.push({ at: Math.round(entry.startTime), value: entry.value });   // probe.js leaves out what moved before the first drawing
         if (entry.value > 0.005) {
           var biggest = (entry.sources || [])[0];
           var box = function (rect) { return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(',') : ''; };

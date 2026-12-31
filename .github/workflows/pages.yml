@@ -1,6 +1,6 @@
 # Publishes the finished website (the "public" folder) to GitHub Pages
 # every time something is pushed to the main branch.
-# Nothing is built here: the site is built on your computer with build.bat,
+# Nothing is built here: the site is built on your computer with tools\build.ps1,
 # and this only uploads the result.
 name: Publish website
 

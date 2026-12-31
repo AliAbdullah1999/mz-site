@@ -33,4 +33,4 @@ $RECYCLE.BIN/
 mz-site-test-*/
 
 # Note: the "public" folder IS kept in Git on purpose. The site is built on this
-# computer (build.bat), and the web host publishes the "public" folder as it is.
+# computer (tools\build.ps1), and the web host publishes the "public" folder as it is.

@@ -14,41 +14,50 @@
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 4px 28px;
+    gap: 4px 26px;
     width: 100%;
     max-height: none;
-    padding: 0 0 14px;
+    padding: 0 0 12px;
     overflow: visible;
-    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .nav a:not(.btn) {
     padding: 10px 0;
     border-bottom: 0;
     color: var(--on-dark);
-    font: 500 0.76rem/1 var(--sans);
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+    font: 500 1rem/1 var(--sans);
   }
 
   .nav a[aria-current='page'],
-  .nav a.is-section {
-    color: var(--ivory);
-    font-style: normal;
-  }
+  .nav a.is-section { color: var(--gold); }
 
   .nav__wa { display: none; }
 }
 
-/* Size buttons cannot update the pack details, so the size table and the size guide do that job. */
+/* Size buttons cannot update the price or the message, so the size table does that job. */
 .product__pick,
 .product__pack { display: none; }
 
+/* The quantity buttons cannot change the message either. The quantity is said in the WhatsApp chat instead. */
+.qty { display: none; }
+
 /* Design page: show every photo, one under the other, instead of the picker. */
 .pd__stage picture[hidden] { display: contents !important; }
-.pd__stage picture + picture img { margin-top: 14px; }
+.pd__stage picture + picture img { margin-top: 12px; }
 .pd__thumbs { display: none; }
 
 /* "Privacy preferences" opens a panel that needs JavaScript. Without JavaScript
    no analytics or advertising code can run at all, so there is nothing to choose. */
 .js-only { display: none; }
+
+/* Shop: the list of ranges cannot swap the designs without JavaScript, so every range is shown,
+   one under the other, and each line of the list jumps to its range. On a phone the list itself
+   is shown, because the "Range" box cannot work. */
+.shopfloor .range { display: block !important; }
+
+@media (max-width: 899px) {
+  .shopnav__title { display: block; }
+  .shopnav__list { display: grid; }
+}

@@ -1,4 +1,8 @@
 {
+  "_readme": "Everything the shop sells. 'ranges' are the kinds of bedsheet, each with its price. 'products' are the designs, each belonging to one range. To add a design: put its photo in src/photos as <id>-bed.jpg, run the images tool, then add an entry under 'products' with id, range, name and print (a few words on what the print shows). The build writes the page, the title and the description from those. To change a price, change it on the range. The shop page's filters use three things: 'colour' on each design (its main colour, one of the names listed under 'colours'), 'beds' on each range (the bed sizes it is made for, by the ids under 'sizes'), and the prices.",
+
+  "colours": ["Purple", "Blue", "Green", "Red", "Yellow and orange", "Cream and brown", "Grey"],
+
   "messages": {
     "general": "Assalam o Alaikum! I have a question about your bedsheet sets.",
     "order": "Assalam o Alaikum! I would like to order a bedsheet set.\n\nDesign: \nSize: ",
@@ -14,75 +18,179 @@
     { "id": "superking", "name": "Super King", "width": 270, "sheet": "270 x 240 cm", "pack": "1 flat sheet + 2 pillow covers" }
   ],
 
+  "ranges": [
+    {
+      "id": "pure-cotton-double",
+      "name": "Pure Cotton double bedsheets",
+      "short": "Pure Cotton double",
+      "unit": "Pure Cotton double bedsheet",
+      "titleSuffix": "Pure Cotton Double Bedsheet",
+      "pack": "",
+      "beds": ["double"],
+      "price": 2500
+    },
+    {
+      "id": "cotton-satin-set",
+      "name": "Cotton Satin 7-piece sets",
+      "short": "Cotton Satin 7-piece set",
+      "unit": "Cotton Satin 7-piece set",
+      "titleSuffix": "Cotton Satin 7-Piece Set",
+      "pack": "1 double bedsheet with 2 pillow covers, and 2 single bedsheets with 2 pillow covers",
+      "beds": ["single", "double"],
+      "price": 3300
+    },
+    {
+      "id": "printed-sets",
+      "name": "Printed sets in four sizes",
+      "short": "Printed sets, four sizes",
+      "unit": "Printed bedsheet set",
+      "sized": true,
+      "pack": "1 flat sheet and 2 pillow covers. The single size is a pair: 2 flat sheets and 2 pillow covers"
+    },
+    {
+      "id": "cotton-satin-single",
+      "name": "Cotton Satin single pairs",
+      "short": "Cotton Satin single pair",
+      "unit": "Cotton Satin single pair",
+      "titleSuffix": "Cotton Satin Single Pair",
+      "pack": "2 single bedsheets and 2 pillow covers",
+      "beds": ["single"],
+      "price": 1600
+    },
+    {
+      "id": "gultex-single",
+      "name": "Gultex (Multani) single pairs",
+      "short": "Gultex single pair, fancy + sooti",
+      "unit": "Gultex (Multani) single pair, fancy + sooti",
+      "titleSuffix": "Gultex Single Pair",
+      "pack": "2 single bedsheets with 2 pillow cases",
+      "beds": ["single"],
+      "price": 3000
+    },
+    {
+      "id": "gultex-double",
+      "name": "Gultex (Multani) double bedsheets",
+      "short": "Gultex double",
+      "unit": "Gultex (Multani) double bedsheet",
+      "titleSuffix": "Gultex Double Bedsheet",
+      "pack": "",
+      "beds": ["double"],
+      "price": 2500
+    },
+    {
+      "id": "foaming-lace",
+      "name": "Foaming 4-piece sets with lace",
+      "short": "Foaming with lace, 4-piece set",
+      "unit": "Foaming double bedsheet with lace, 4-piece set",
+      "titleSuffix": "Foaming Bedsheet Set with Lace",
+      "pack": "1 double bedsheet, 2 pillow covers and 1 cushion cover",
+      "beds": ["double"],
+      "price": 4500
+    }
+  ],
+
+  "featured": ["pc-03", "ss-04", "design-1051", "ss-01", "pc-05", "gd-01", "design-1047", "fl-01"],
+
   "products": [
     {
       "id": "design-1047",
-      "number": "1047",
+      "range": "printed-sets",
       "slug": "beige-palm-leaf-bedsheet-set",
       "name": "Beige Palm Leaf",
+      "colour": "Cream and brown",
       "title": "Beige Palm Leaf Printed Bedsheet Set",
-      "metaDescription": "Design 1047: a beige printed bedsheet set with purple palm leaves and white ferns. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
+      "metaDescription": "A beige printed bedsheet set with purple palm leaves and white ferns. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
       "description": [
         "A warm beige bedsheet set printed with purple palm leaves and white ferns. The pillow covers and the fold at the top carry a smaller scattered leaf print, and a plain beige border runs along the foot of the bed.",
         "Beige is easy to live with. It sits comfortably beside wooden furniture and cream or white walls, and the purple leaves give the room one clear accent colour to pick up in a cushion or a curtain."
       ],
       "images": [
         { "file": "design-1047-bed", "alt": "Beige Palm Leaf bedsheet set on a bed: purple palm leaves and white ferns on a beige ground" },
-        { "file": "design-1047", "alt": "Design 1047 in its pack, with the size list printed on the label" }
+        { "file": "design-1047", "alt": "The set in its pack, with the size list printed on the label" }
       ],
-      "prices": { "single": null, "double": null, "king": null, "superking": null }
+      "prices": { "single": null, "double": 2200, "king": null, "superking": null }
     },
     {
       "id": "design-1050",
-      "number": "1050",
+      "range": "printed-sets",
       "slug": "sage-green-floral-bedsheet-set",
       "name": "Sage Green Floral",
+      "colour": "Green",
       "title": "Sage Green Floral Printed Bedsheet Set",
-      "metaDescription": "Design 1050: a sage green printed bedsheet set with large white blossoms. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
+      "metaDescription": "A sage green printed bedsheet set with large white blossoms. Single, Double, King and Super King, with 2 pillow covers. Order on WhatsApp.",
       "description": [
         "A soft sage green bedsheet set covered in large white blossoms with fine outlines. The pillow covers and the fold at the top use a smaller floral print, and the border at the foot of the bed is a quiet green-on-green flower pattern.",
         "Green and white is a calm pairing for a bedroom. It works well with light walls and natural textures such as cane, jute and pale wood."
       ],
       "images": [
         { "file": "design-1050-bed", "alt": "Sage Green Floral bedsheet set on a bed: large white blossoms on a sage green ground" },
-        { "file": "design-1050", "alt": "Design 1050 in its pack, with the size list printed on the label" }
+        { "file": "design-1050", "alt": "The set in its pack, with the size list printed on the label" }
       ],
-      "prices": { "single": null, "double": null, "king": null, "superking": null }
+      "prices": { "single": null, "double": 2200, "king": null, "superking": null }
     },
     {
       "id": "design-1051",
-      "number": "1051",
+      "range": "printed-sets",
       "slug": "purple-rose-stripe-bedsheet-set",
       "name": "Purple Rose Stripe",
+      "colour": "Purple",
       "title": "Purple Rose Stripe Printed Bedsheet Set",
-      "metaDescription": "Design 1051: a printed bedsheet set with purple and lilac roses on white, framed by plum and lilac stripes. Four sizes, with 2 pillow covers. Order on WhatsApp.",
+      "metaDescription": "A printed bedsheet set with purple and lilac roses on white, framed by plum and lilac stripes. Four sizes, with 2 pillow covers. Order on WhatsApp.",
       "description": [
         "A white bedsheet set filled with purple and lilac roses. Stripes in plum, lilac, beige and white run across the pillow covers, the fold at the top and the border at the foot of the bed, framing the flowers.",
         "Roses and stripes together make the bed the main feature of the room, so this design suits plain walls and simple furniture."
       ],
       "images": [
         { "file": "design-1051-bed", "alt": "Purple Rose Stripe bedsheet set on a bed: purple and lilac roses on white with plum and lilac stripes" },
-        { "file": "design-1051", "alt": "Design 1051 in its pack, with the size list printed on the label" }
+        { "file": "design-1051", "alt": "The set in its pack, with the size list printed on the label" }
       ],
-      "prices": { "single": null, "double": null, "king": null, "superking": null }
+      "prices": { "single": null, "double": 2200, "king": null, "superking": null }
     },
     {
       "id": "design-1052",
-      "number": "1052",
+      "range": "printed-sets",
       "slug": "grey-floral-lattice-bedsheet-set",
       "name": "Grey Floral Lattice",
+      "colour": "Grey",
       "title": "Grey Floral Lattice Printed Bedsheet Set",
-      "metaDescription": "Design 1052: a printed bedsheet set with grey, lilac and mustard flowers over a woven lattice pattern. Four sizes, with 2 pillow covers. Order on WhatsApp.",
+      "metaDescription": "A printed bedsheet set with grey, lilac and mustard flowers over a woven lattice pattern. Four sizes, with 2 pillow covers. Order on WhatsApp.",
       "description": [
         "A bedsheet set with flowers in grey, white, lilac and mustard on a pale grey ground. A woven lattice pattern covers the pillow covers, the fold at the top and the lower part of the sheet, with single flowers scattered across it.",
         "Grey with a touch of mustard looks at home in a modern room. It pairs well with white, charcoal or pale wood, and a mustard or grey cushion ties the bed to the rest of the room."
       ],
       "images": [
         { "file": "design-1052-bed", "alt": "Grey Floral Lattice bedsheet set on a bed: grey, lilac and mustard flowers over a woven lattice pattern" },
-        { "file": "design-1052", "alt": "Design 1052 in its pack, with the size list printed on the label" }
+        { "file": "design-1052", "alt": "The set in its pack, with the size list printed on the label" }
       ],
-      "prices": { "single": null, "double": null, "king": null, "superking": null }
-    }
+      "prices": { "single": null, "double": 2200, "king": null, "superking": null }
+    },
+
+    { "id": "pc-01", "range": "pure-cotton-double", "name": "Lilac Clover", "colour": "Purple", "print": "purple clover leaves and white sprigs on a lilac ground", "focus": "lower" },
+    { "id": "pc-02", "range": "pure-cotton-double", "name": "Cream Thistle", "colour": "Cream and brown", "print": "thistle flowers in terracotta and sage on a cream ground", "focus": "lower" },
+    { "id": "pc-03", "range": "pure-cotton-double", "name": "Forest Meadow", "colour": "Green", "print": "white wildflowers on a forest green ground", "focus": "right" },
+    { "id": "pc-04", "range": "pure-cotton-double", "name": "Navy Line Flower", "colour": "Blue", "print": "navy line-drawn flowers on white, with striped pillow covers", "focus": "right" },
+    { "id": "pc-05", "range": "pure-cotton-double", "name": "Orange Poppy", "colour": "Yellow and orange", "print": "orange poppies on a white ground", "focus": "right" },
+    { "id": "pc-06", "range": "pure-cotton-double", "name": "Sage Vine", "colour": "Green", "print": "sage green vines on a white ground", "focus": "right" },
+    { "id": "pc-07", "range": "pure-cotton-double", "name": "Green Basket Weave", "colour": "Green", "print": "a green and beige basket-weave pattern", "focus": "right" },
+    { "id": "pc-08", "range": "pure-cotton-double", "name": "Yellow Daisy", "colour": "Yellow and orange", "print": "brown and grey daisies on a yellow ground", "focus": "right" },
+
+    { "id": "ss-01", "range": "cotton-satin-set", "name": "Teal Triangle", "colour": "Blue", "print": "teal, navy, red and mustard triangles on white" },
+    { "id": "ss-02", "range": "cotton-satin-set", "name": "Caramel Rose", "colour": "Cream and brown", "print": "white and brown roses with navy leaves on a caramel ground" },
+    { "id": "ss-03", "range": "cotton-satin-set", "name": "Scarlet Tile", "colour": "Red", "print": "red and cream floral tiles set out like patchwork" },
+    { "id": "ss-04", "range": "cotton-satin-set", "name": "Navy Medallion", "colour": "Blue", "print": "cream, rust and pale blue medallions on a navy ground" },
+    { "id": "ss-05", "range": "cotton-satin-set", "name": "Red Damask", "colour": "Red", "print": "red damask frames on a white ground" },
+    { "id": "ss-06", "range": "cotton-satin-set", "name": "Navy Diamond", "colour": "Blue", "print": "navy and beige diamonds with red flowers" },
+    { "id": "ss-07", "range": "cotton-satin-set", "name": "Maroon Medallion", "colour": "Red", "print": "blue and cream medallions on a maroon ground" },
+
+    { "id": "sp-01", "range": "cotton-satin-single", "name": "Indigo Lily", "colour": "Blue", "print": "golden lilies on an indigo ground, with a striped border" },
+    { "id": "sp-02", "range": "cotton-satin-single", "name": "Olive Fern", "colour": "Green", "print": "white fern leaves on an olive ground" },
+
+    { "id": "gs-01", "range": "gultex-single", "name": "Antique Paisley", "colour": "Cream and brown", "print": "brown and beige paisley in an antique style" },
+    { "id": "gs-02", "range": "gultex-single", "name": "Green Mandala", "colour": "Green", "print": "a cream mandala on a green patterned ground" },
+
+    { "id": "gd-01", "range": "gultex-double", "name": "Purple Lily", "colour": "Purple", "print": "large white lilies on a purple patterned ground" },
+
+    { "id": "fl-01", "range": "foaming-lace", "name": "Grey Starflower", "colour": "Grey", "print": "black and white starflowers on grey, with a zigzag border" }
   ],
 
   "mattressCovers": [

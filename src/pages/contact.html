@@ -1,17 +1,19 @@
 <!--
 path: /contact/
 title: Contact MZ Bedding Store | Bedsheets All Over Pakistan
-description: Message MZ Bedding Store on WhatsApp at +92 311 7464641. Based in Multan, delivering all over Pakistan. Pay by Easypaisa or JazzCash. Send your design number and size.
+description: Message MZ Bedding Store on WhatsApp at +92 311 7464641. Based in Multan, delivering all over Pakistan. Pay by Easypaisa or JazzCash. Choose a design and send your order.
 nav: contact
 crumb: Contact
 image: og-home.jpg
 image_alt: A bed made with a printed floral bedsheet and a matching pillow cover
 schema: business
+banner: gd-01-bed
 -->
-    <section class="pagehero dark">
+    <!-- The photograph behind the heading is named by "banner" in the note above. -->
+    <section class="pagehero pagehero--photo dark">
+{{{banner_picture}}}
       <div class="wrap">
-        <p class="eyebrow">Contact Us</p>
-        <h1>Send Us <em>a Message.</em></h1>
+        <h1>Send Us a Message.</h1>
         <p class="pagehero__text">WhatsApp is the quickest way to reach us. We answer every message ourselves.</p>
       </div>
     </section>
@@ -22,21 +24,20 @@ schema: business
           <article class="way">
             <p class="way__label">WhatsApp</p>
             <h2>{{wa_display}}</h2>
-            <p>Send us the design number and your size. We reply to confirm your order and the price.</p>
-            <a class="btn" href="{{wa_general}}" target="_blank" rel="noopener" data-wa="contact-card">
+            <p>Tell us which design you like. We reply to confirm your order and the price.</p>
+            <a class="btn btn--wa" href="{{wa_general}}" target="_blank" rel="noopener" data-wa="contact-card">
               <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> Open WhatsApp
             </a>
           </article>
           <article class="way">
-            <p class="way__label">Where We Are</p>
+            <p class="way__label">Where we are</p>
             <h2>{{locality}}, {{country}}</h2>
             <p>We are based in {{locality}} and serve customers all over {{country}}. Orders are taken on WhatsApp.</p>
           </article>
         </div>
 
         <form class="form" id="wa-form" novalidate>
-          <p class="eyebrow">WhatsApp Order Form</p>
-          <h2>Tell us what <em>you would like.</em></h2>
+          <h2>Tell us what you would like.</h2>
           <p class="form__intro">Fill in what you know. The button opens WhatsApp with your message ready to send.</p>
 
           <div class="field">
@@ -53,7 +54,7 @@ schema: business
           <div class="form__row">
             <div class="field">
               <label for="f-size">Bedsheet size</label>
-              <select id="f-size" name="size">
+              <select id="f-size" name="size" aria-describedby="f-size-help">
                 <option value="">Not sure yet</option>
 {{{size_options}}}
               </select>
@@ -63,6 +64,7 @@ schema: business
               <input id="f-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="99" step="1" value="1">
             </div>
           </div>
+          <p class="field__help" id="f-size-help">The size is for the printed sets. Every other range is sold as listed in the shop.</p>
           <div class="field">
             <label for="f-message">Your message</label>
             <textarea id="f-message" name="message" rows="4" maxlength="500" aria-describedby="f-message-help"></textarea>
@@ -71,7 +73,7 @@ schema: business
 
           <p class="form__error" id="wa-form-error" role="alert" hidden></p>
 
-          <button class="btn btn--block" type="submit">
+          <button class="btn btn--wa btn--block" type="submit">
             <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> Send on WhatsApp
           </button>
           <p class="form__hint">Nothing is sent until you press send in WhatsApp. This form does not save what you type or send it to us. <a href="{{root}}privacy-policy/">Privacy Policy</a></p>
@@ -83,46 +85,53 @@ schema: business
     <section class="section section--white" id="questions">
       <div class="wrap faq">
         <div class="faq__intro">
-          <p class="eyebrow">Good to Know</p>
-          <h2>Questions, <em>answered.</em></h2>
-          <p>Sizes, what is in a set, how to order, delivery and payment. If your question is not here, ask us.</p>
-          <a class="link" href="{{wa_general}}" target="_blank" rel="noopener" data-wa="questions">Ask on WhatsApp <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <h2>Questions, answered.</h2>
+          <p>Prices, sizes, what is in a set, how to order, delivery and payment. If your question is not here, ask us.</p>
+          <a class="link" href="{{wa_general}}" target="_blank" rel="noopener" data-wa="questions">Ask on WhatsApp</a>
         </div>
         <div class="faq__list">
           <details open>
+            <summary>What do the bedsheets cost?</summary>
+            <div>
+              <p>Every design in a range costs the same, from {{price_from}}. The <a href="{{root}}shop/">shop</a> opens with the price list, and each design shows its price.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How do I order?</summary>
+            <div>
+              <p>Open the design you like and press Order on WhatsApp. The message is written for you, with the name of the design, so you only press send. We reply to confirm your order and the price.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Can I send you the photo of the design?</summary>
+            <div>
+              <p>You do not have to. The order message carries a link to the design, so we see the same bedsheet you chose.</p>
+              <p>If you would like the picture itself in the chat, each design page has a second button for sending or saving the photo.</p>
+            </div>
+          </details>
+          <details>
             <summary>What sizes do you have?</summary>
             <div>
-              <p>Four sizes. These are the flat sheet sizes printed on the pack.</p>
+              <p>The printed sets come in four sizes. These are the flat sheet sizes printed on the pack.</p>
               <ul>
                 <li>Single (pair): 150 × 240 cm</li>
                 <li>Double: 230 × 240 cm</li>
                 <li>King: 250 × 240 cm</li>
                 <li>Super King: 270 × 240 cm</li>
               </ul>
-              <p>The <a href="{{root}}shop/#sizes">size guide</a> shows them drawn to scale.</p>
+              <p>The <a href="{{root}}shop/#sizes">size guide</a> shows them drawn to scale. The other ranges are sold as double bedsheets, single pairs or sets, as the shop lists them.</p>
             </div>
           </details>
           <details>
             <summary>What is included in a set?</summary>
             <div>
+              <p>It depends on the range. The shop says what is in the pack beside each range, and each design page repeats it.</p>
+              <p>For the printed sets:</p>
               <ul>
                 <li>Single (pair): 2 flat sheets and 2 pillow covers</li>
                 <li>Double, King and Super King: 1 flat sheet and 2 pillow covers</li>
               </ul>
               <p>The pillow cover size printed on the pack is 45 × 70 + 12 cm.</p>
-            </div>
-          </details>
-          <details>
-            <summary>Where do I find the design number?</summary>
-            <div>
-              <p>Every design has a number. It is shown with each design in the <a href="{{root}}shop/">shop</a>, for example Design 1047.</p>
-              <p>We have four designs: 1047 (Beige Palm Leaf), 1050 (Sage Green Floral), 1051 (Purple Rose Stripe) and 1052 (Grey Floral Lattice).</p>
-            </div>
-          </details>
-          <details>
-            <summary>How do I order?</summary>
-            <div>
-              <p>Pick a design and choose your size. Then send us the design number and size on WhatsApp. We reply to confirm your order and the price.</p>
             </div>
           </details>
           <details>

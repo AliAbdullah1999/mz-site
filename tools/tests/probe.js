@@ -22,6 +22,7 @@
   var MZ = window.MZ || {};
   var doc = document;
   var MOVING = {};
+  var arrival = { rest: true, ms: 0 };   // whether the page had come to rest when the test began, and how long that took
 
   function has(flag) { return flags.indexOf(flag) >= 0; }
   var on = { live: has('live'), ga: has('ga'), gtm: has('gtm'), ads: has('ads'), priced: has('priced'), account: has('account'), verify: has('verify') };
@@ -119,6 +120,21 @@
     return node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
   }
 
+  // True once nothing on the page is still moving into place. Two kinds of movement are not waited
+  // for: whatever follows the scroll position (it never "ends"), and the ring around the round
+  // WhatsApp button, which is decoration that carries on after the page has arrived.
+  function atRest() {
+    if (!doc.getAnimations) return true;
+    return doc.getAnimations().every(function (animation) {
+      if (animation.timeline && animation.timeline !== doc.timeline) return true;
+      if (animation.animationName === 'ring') return true;
+      return animation.playState !== 'running' && animation.playState !== 'pending';
+    });
+  }
+
+  // Waits for the page to come to rest: after it opens, and after a press that sets something moving.
+  function settled(limit) { return until(atRest, limit || 3000); }
+
   function describe(node) {
     if (!node) return '(nothing)';
     var label = node.tagName.toLowerCase();
@@ -150,6 +166,9 @@
     await until(function () { return all('img').filter(shown).every(function (img) { return img.complete; }); }, 6000);
     jump(0);
     await wait(60);
+    // Scrolling through the page and back can leave something still fading.
+    // Colours are judged once that has finished, not halfway through a fade.
+    await settled(1500);
   }
 
   /* ---------- WhatsApp links ---------- */
@@ -172,22 +191,50 @@
   function rupees(amount) { return 'Rs. ' + Number(amount).toLocaleString('en-US'); }
   function priced(value) { return typeof value === 'number' && value > 0; }
 
+  // A design belongs to one range. Most ranges have one price for every design in them. The designs of
+  // the range marked "sized" come in the four sizes instead, each size with its own price.
+  function rangeOf(product) { return byId(MZ.ranges, product.range); }
+
+  // Every price a design can be sold at: one for most designs, up to four for a design sold by size.
+  function pricesOf(product) {
+    if (!product.sized) return priced(product.price) ? [product.price] : [];
+    return MZ.sizes.map(function (size) { return product.prices[size.id]; }).filter(priced);
+  }
+
   function priceLabel(product, size) {
+    if (!product.sized) return priced(product.price) ? rupees(product.price) : NO_PRICE;
     if (size) return priced(product.prices[size.id]) ? rupees(product.prices[size.id]) : NO_PRICE;
-    var set = MZ.sizes.map(function (s) { return product.prices[s.id]; }).filter(priced);
+    var set = pricesOf(product);
     if (!set.length) return NO_PRICE;
     var low = Math.min.apply(null, set);
     var high = Math.max.apply(null, set);
     return (set.length === MZ.sizes.length && low === high ? '' : 'From ') + rupees(low);
   }
 
+  // The price shown beside a range: one amount when every design in it costs the same.
+  function rangeLabel(range) {
+    var set = [];
+    MZ.products.forEach(function (product) { if (product.range === range.id) set = set.concat(pricesOf(product)); });
+    if (!set.length) return NO_PRICE;
+    var low = Math.min.apply(null, set);
+    var high = Math.max.apply(null, set);
+    return (!range.sized && low === high ? '' : 'from ') + rupees(low);
+  }
+
+  // The order message. A design is always called by its name: the shop does not use design numbers.
   function orderText(product, size, more) {
     more = more || {};
+    var price = null;
     var lines = [MZ.messages.orderIntro, ''];
-    lines.push('Design: ' + (product ? product.number + ' (' + product.name + ')' : 'not sure yet'));
-    lines.push('Size: ' + (size ? size.name + ', ' + size.sheet : 'not sure yet'));
+    lines.push('Design: ' + (product ? product.name : 'not sure yet'));
+    if (product && !product.sized) {
+      lines.push('Item: ' + rangeOf(product).unit);
+      price = product.price;
+    } else {
+      lines.push('Size: ' + (size ? size.name + ', ' + size.sheet : 'not sure yet'));
+      if (product && size) price = product.prices[size.id];
+    }
     if (more.quantity) lines.push('Quantity: ' + more.quantity);
-    var price = product && size ? product.prices[size.id] : null;
     if (priced(price)) lines.push('Price: ' + rupees(price) + (more.quantity > 1 ? ' each' : ''));
     if (more.name) lines.push('Name: ' + more.name);
     if (more.note) lines.push('Message: ' + more.note);
@@ -195,7 +242,11 @@
     return lines.join('\n');
   }
 
+  // The address of a design's page, as it is added to an order once the site is on the web.
+  // WhatsApp turns that address into the design's photo.
   function pageAddress(product) { return on.live ? SITE + '/' + product.path : ''; }
+
+  function slugOf(product) { return product.path.replace(/^shop\/|\/$/g, ''); }
 
   /* ---------- Google's data layer ---------- */
 
@@ -474,6 +525,7 @@
 
     await wait(200);
     info.lcp = log.lcp;   // noted before the test scrolls the page
+    check('the top of the page has finished arriving within 3 seconds (words are not held back by movement)', arrival.rest, 'still moving ' + arrival.ms + ' ms after the page loaded');
 
     if (path === '/') {
       var config = MZ.config || {};
@@ -562,7 +614,7 @@
     var blankAlt = images.filter(function (img) {
       if (img.getAttribute('alt')) return false;
       var link = img.closest('a, button');
-      return link ? !nameOf(link) : !img.closest('.brand, .pd__thumb');
+      return link ? !nameOf(link) : !img.closest('.brand, .pd__thumb, .pagehero__media');
     }).map(function (img) { return img.getAttribute('src'); });
     check('a picture with empty alt text is only ever decoration', blankAlt.length === 0, blankAlt.join(', '));
     var noSize = images.filter(function (img) { return !(+img.getAttribute('width') > 0 && +img.getAttribute('height') > 0); }).map(function (img) { return img.getAttribute('src'); });
@@ -591,7 +643,10 @@
       var drawnWidth = getComputedStyle(img).objectFit === 'cover' ? Math.max(box.width, box.height * real) : box.width;
       var needed = drawnWidth * (window.devicePixelRatio || 1);
       var widths = ((img.getAttribute('srcset') || '').match(/ (\d+)w/g) || []).map(function (part) { return parseInt(part, 10); });
-      if (needed > 0 && fileWidth < needed * 0.9) {
+      // The photograph behind a page heading lies under a dark wash. On small screens the page asks for a
+      // lighter copy of it on purpose (tools\build.ps1, New-BannerPicture), so half the full sharpness is enough there.
+      var enough = img.closest('.pagehero__media') ? 0.5 : 0.9;
+      if (needed > 0 && fileWidth < needed * enough) {
         if (widths.some(function (width) { return width > fileWidth; })) wrongPick.push(file + ' shown ' + Math.round(box.width) + 'px wide while a larger copy exists');
         else soft.push(file + ' (' + fileWidth + 'px) shown ' + Math.round(box.width) + 'px wide');
       }
@@ -609,9 +664,19 @@
     var first = images.filter(shown).filter(function (img) { var box = img.getBoundingClientRect(); return box.top + window.scrollY < innerHeight && box.height > 80; });
     info.heldBackOnFirstScreen = first.filter(function (img) { return img.getAttribute('loading') === 'lazy'; }).map(function (img) { return (img.currentSrc || img.src).split('/').pop(); });
     info.lazyPictures = images.filter(function (img) { return img.getAttribute('loading') === 'lazy'; }).length;
-    info.cls = Math.round(log.cls * 1000) / 1000;
-    info.shifts = log.shifts;
-    check('the page does not jump about while it loads (layout shift 0.1 or less)', log.cls <= 0.1, 'measured ' + info.cls + ': ' + JSON.stringify(log.shifts).slice(0, 400));
+    // A jump is movement of a page that has already been drawn. The browser also reports the
+    // difference between two layouts it worked out before drawing anything: that happens to the
+    // first page a fresh test browser loads in a frame, while the stylesheet is still arriving
+    // (measured: stylesheet in at 157 ms, "shift" at 322 ms, first drawing at 352 ms). Nobody can
+    // see that, so only movement from the first drawing onwards is counted.
+    var firstDrawn = (performance.getEntriesByType('paint').filter(function (entry) { return entry.name === 'first-paint'; })[0] || {}).startTime;
+    var afterDrawing = function (move) { return typeof firstDrawn !== 'number' || move.at >= Math.floor(firstDrawn); };
+    var jumped = (log.moves || []).filter(afterDrawing).reduce(function (sum, move) { return sum + move.value; }, 0);
+    info.cls = Math.round(jumped * 1000) / 1000;
+    info.clsBeforeFirstDrawing = Math.round((log.cls - jumped) * 1000) / 1000;
+    info.shifts = log.shifts.filter(afterDrawing);
+    check('the page does not jump about while it loads (layout shift 0.1 or less)', jumped <= 0.1,
+      'measured ' + info.cls + ' (first drawn at ' + (typeof firstDrawn === 'number' ? Math.round(firstDrawn) + ' ms' : 'an unknown time') + '): ' + JSON.stringify(info.shifts).slice(0, 400));
 
     /* ----- fits the screen ----- */
     info.width = innerWidth;
@@ -624,9 +689,10 @@
       });
     }
     check('nothing sticks out past the side of the screen', overflow <= 0, overflow + 'px: ' + wide.join(' | '));
+    // Words written for screen readers only (.visually-hidden) are kept out of sight on purpose: they are not cut-off text.
     var cut = all('a, button, label, h1, h2, h3, p, li, span, dd, dt, th, td').filter(shown).filter(function (node) {
       var style = getComputedStyle(node);
-      return /hidden|clip/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 1 && !!text(node);
+      return /hidden|clip/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 1 && !!text(node) && !node.closest('.visually-hidden');
     }).map(describe);
     check('no text is cut off', cut.length === 0, cut.slice(0, 5).join(' | '));
     var tables = all('table').filter(shown).filter(function (table) {
@@ -783,7 +849,8 @@
     try { doc.styleSheets[0].insertRule('*, *::before, *::after { transition: none !important; animation: none !important; }', doc.styleSheets[0].cssRules.length); } catch (error) { /* read as they are */ }
     var samples = [
       ['.site-header .brand'], ['.nav a'], ['#nav-toggle'], ['main .btn'], ['main a.link'], ['.chip input', '+span'], ['.pd__thumb'],
-      ['#f-name'], ['#f-design'], ['#f-message'], ['#wa-form button'], ['summary'], ['.site-footer__legal a'], ['[data-privacy-open]'], ['.float'], ['.prose a'], ['.post__title a']
+      ['#f-name'], ['#f-design'], ['#f-message'], ['#wa-form button'], ['summary'], ['.site-footer__legal a'], ['[data-privacy-open]'], ['.float'], ['.prose a'], ['.post__title a'],
+      ['.rate__link'], ['.shopnav__list a'], ['#shop-search'], ['#range-pick'], ['#filter-colour'], ['#shop-more'], ['.pager button:not(:disabled)'], ['.product__name a'], ['.product__actions a'], ['.cover'], ['.qty__btn'], ['#qty'], ['.pd__order'], ['.pd__share-button'], ['.pd__range a'], ['.crumbs a'], ['.guide h3 a']
     ];
     var noRing = [];
     var tried = 0;
@@ -822,7 +889,8 @@
     } else {
       check('structured data can be read', unreadable === 0);
       var product = doc.querySelector('.pd[data-product]') ? byId(MZ.products, doc.querySelector('.pd[data-product]').getAttribute('data-product')) : null;
-      var hasPrice = !!product && MZ.sizes.some(function (size) { return priced(product.prices[size.id]); });
+      var productPrices = product ? pricesOf(product) : [];
+      var hasPrice = productPrices.length > 0;
       var crumbs = all('.crumbs a, .crumbs [aria-current]').map(text);
       var expected;
       if (path === '/') expected = ['OnlineStore', 'WebSite'];
@@ -876,8 +944,8 @@
         }
         if (kind === 'Product') {
           equal('structured data: product name is the page heading', node.name, info.h1);
-          equal('structured data: product number', node.sku, product.number);
-          var set = MZ.sizes.map(function (size) { return product.prices[size.id]; }).filter(priced);
+          check('structured data: the design is named, with no product number or code', ['sku', 'mpn', 'productID', 'gtin', 'model'].every(function (key) { return node[key] === undefined; }), JSON.stringify(node).slice(0, 300));
+          var set = productPrices;
           var offer = node.offers;
           equal('structured data: currency', offer.priceCurrency, 'PKR');
           if (set.length === 1) equal('structured data: the one price', offer['@type'] + ' ' + offer.price, 'Offer ' + set[0]);
@@ -912,6 +980,11 @@
     }
     info.wordsToReview = claims;
     check('the store is bedding only: no beauty or cosmetics wording', !/\bbeauty\b|\bcosmetic|\bmake-?up\b|\bskin ?care\b/i.test(text(doc.body)));
+
+    // Designs are sold by name, photo and price. A number or code beside a design is one more thing
+    // for a customer to copy correctly, so none may be shown on a page or written into a message.
+    var numbered = (text(doc.body) + '\n' + info.whatsappMessages.join('\n')).match(/\b(?:design|code|article|sku|model)\s*(?:no\.?|number|#)?\s*[:#]?\s*\d{3,}\b/gi) || [];
+    check('designs go by name: no design number or code is shown or sent', numbered.length === 0, numbered.slice(0, 6).join(', '));
   };
 
   /* =====================================================================
@@ -932,9 +1005,12 @@
       check('button "Explore Collection" leads to the shop', button('Explore Collection').length >= 1 && new URL(button('Explore Collection')[0].href).pathname === '/shop/');
       check('button "Order on WhatsApp" goes to the shop\'s WhatsApp', button('Order on WhatsApp').length >= 1 && button('Order on WhatsApp').every(function (node) { return isShopLink(node.href); }));
       need('Where Comfort Meets Royal Elegance.');
-      var names = all('#collection .product__name').map(text);
-      equal('the four featured designs', names.join(', '), 'Beige Palm Leaf, Sage Green Floral, Purple Rose Stripe, Grey Floral Lattice');
-      equal('each has a "View Design" button', button('View Design', '#collection').length, 4);
+      var featured = all('#collection .product[data-product]');
+      var featuredIds = featured.map(function (card) { return card.getAttribute('data-product'); });
+      check('the home page picks out some of the designs (four or more, none twice)', featured.length >= 4 && featuredIds.every(function (id, index) { return featuredIds.indexOf(id) === index; }), featuredIds.join(', '));
+      featured.forEach(function (card) { checkCard(card, 'featured'); });
+      check('a link under them leads to every design in the shop', all('#collection .more a').some(function (link) { return new URL(link.href).pathname === '/shop/' && text(link).indexOf(String(MZ.products.length)) >= 0; }));
+      checkRates('.pricelist', 'home page price list');
       equal('the four steps, in order', all('.steps h3').map(text).join(' '), 'Choose your favourite design. Select your bedsheet size. Send your order through WhatsApp. Confirm your order with us.');
       need('A Small Shop. A Beautiful Vision.');
       need('Ready to Sleep in Elegance?');
@@ -943,8 +1019,12 @@
       need('all over Pakistan');
       check('the old Shorkot address is gone', !/Shorkot|Doctors Road|Mukhtar/i.test(text(doc.body)));
       need('+92 311 7464641');
-      check('"Why Choose Us" has its four reasons', all('.reasons li').length === 4);
+      check('the four reasons to order from the shop are listed', all('.reasons li').length === 4 && all('.reasons li h3').every(function (heading) { return text(heading).length > 5; }));
       equal('three guides are listed', all('.guides .guide').length, 3);
+      if (!on.priced) {
+        var strayHome = strayAmounts();
+        check('every price on the page is one set in the shop data (none is invented)', strayHome.length === 0, strayHome.join(', '));
+      }
     }
 
     if (path === '/shop/') {
@@ -959,6 +1039,23 @@
       check('each mattress cover asks about that cover on WhatsApp', all('.covers .cover').every(function (node, index) {
         return isShopLink(node.href) && messageOf(node.href) === MZ.messages.askIntro + ' Printed Mattress Cover - Design ' + (index + 1);
       }));
+      // The list of ranges beside the designs is the shop's price list: each range with its price and its number of designs.
+      var listed = all('.shopnav__list a');
+      var filled = MZ.ranges.filter(function (range) { return MZ.products.some(function (product) { return product.range === range.id; }); });
+      equal('the list of ranges: "All designs" first, then each range in the order of the price list', listed.map(function (link) { return link.getAttribute('href'); }).join(' '),
+        ['#designs'].concat(filled.map(function (range) { return '#range-' + range.id; })).join(' '));
+      equal('"All designs" says how many designs the shop has', text(listed[0]), 'All designs ' + MZ.products.length + ' designs');
+      filled.forEach(function (range, index) {
+        var link = listed[index + 1];
+        if (!link) return;
+        var count = MZ.products.filter(function (product) { return product.range === range.id; }).length;
+        var name = text(link.querySelector('.shopnav__name'));
+        equal('list of ranges, ' + name + ': the price is the price of its designs', text(link.querySelector('.shopnav__price')), rangeLabel(range));
+        equal('list of ranges, ' + name + ': it says how many designs there are', text(link.querySelector('.shopnav__count')), count + (count === 1 ? ' design' : ' designs'));
+        check('list of ranges, ' + name + ': the name is the one the price list uses', name.length > 3 && text(doc.querySelector('#range-' + range.id + ' h2')).toLowerCase().indexOf(name.toLowerCase().split(' ')[0]) === 0, name);
+      });
+      check('a photograph lies behind the heading, as decoration', !!doc.querySelector('.pagehero__media img[alt=""]') && shown(doc.querySelector('.pagehero__media img')));
+      need(MZ.products.length + ' designs in ' + MZ.ranges.length + ' ranges');
       check('the jump links lead to the three parts of the page', ['designs', 'sizes', 'covers'].every(function (id) { return !!$(id) && !!doc.querySelector('.pagehero__jump a[href="#' + id + '"]'); }));
     }
 
@@ -972,7 +1069,20 @@
       check('the old Shorkot address is gone', !/Shorkot|Doctors Road|Mukhtar/i.test(text(doc.body)));
       check('no map link is offered (there is no shop address to point to)', all('a').every(function (node) { return !/google\.com\/maps|maps\.app\.goo\.gl/.test(node.href); }));
       equal('the form asks for name, design, size, quantity and message', all('#wa-form label').map(text).join(', '), 'Your name, Design, Bedsheet size, Quantity, Your message');
-      equal('the design list', all('#f-design option').map(text).join(' | '), 'Not sure yet | Design 1047 - Beige Palm Leaf | Design 1050 - Sage Green Floral | Design 1051 - Purple Rose Stripe | Design 1052 - Grey Floral Lattice');
+      var options = all('#f-design option');
+      equal('the design list starts with "Not sure yet"', options.length ? text(options[0]) + '|' + options[0].value : '', 'Not sure yet|');
+      var listed = options.slice(1).map(function (option) { return option.value + '=' + text(option); }).sort().join(' | ');
+      equal('the design list offers every design in the shop once, by its name', listed, MZ.products.map(function (product) { return product.id + '=' + product.name; }).sort().join(' | '));
+      var groups = all('#f-design optgroup');
+      check('the designs are grouped by range, and each group says the price shown in the shop', groups.length === MZ.ranges.filter(function (range) { return MZ.products.some(function (product) { return product.range === range.id; }); }).length &&
+        groups.every(function (group) {
+          var first = byId(MZ.products, group.querySelector('option').value);
+          var range = first ? rangeOf(first) : null;
+          var label = group.getAttribute('label') || '';
+          return !!range && all('option', group).every(function (option) { return byId(MZ.products, option.value).range === range.id; }) &&
+            label.slice(-(', ' + rangeLabel(range)).length) === ', ' + rangeLabel(range);
+        }), groups.map(function (group) { return group.getAttribute('label'); }).join(' | '));
+      check('the form explains that the size is only for the printed sets', /The size is for the printed sets/.test(text($('f-size-help'))) && $('f-size').getAttribute('aria-describedby') === 'f-size-help');
       equal('the size list', all('#f-size option').map(text).join(' | '), 'Not sure yet | Single (Pair) - 150 \u00d7 240 cm | Double - 230 \u00d7 240 cm | King - 250 \u00d7 240 cm | Super King - 270 \u00d7 240 cm');
       check('the form does not ask for payment, card or address details', all('#wa-form input, #wa-form select, #wa-form textarea').length === 5 && !/card number|cvv|expiry|password|bank account/i.test(text($('wa-form')).replace(/do not write card, bank or ID numbers/i, '')));
       check('the form says nothing is saved or sent to the shop until WhatsApp', /Nothing is sent until you press send in WhatsApp/.test(text($('wa-form'))));
@@ -1008,6 +1118,7 @@
 
     toggle.click();
     await frames();
+    await settled(1500);   // the menu comes down from under the header
     check('phone: tapping the button opens the menu', plain.every(shown) && toggle.getAttribute('aria-expanded') === 'true');
     equal('phone: the menu lists the four pages', plain.map(text).join(', '), 'Home, Shop, Blog, Contact');
     var order = nav.querySelector('.nav__wa');
@@ -1041,6 +1152,76 @@
      ordering from the shop page and from a design's own page
      ===================================================================== */
 
+  // Rupee amounts on the page that are not a design's price in the shop data. The list should be empty,
+  // so that no price can be invented. A range's price is the price of its designs, so it is covered too.
+  function strayAmounts() {
+    var known = {};
+    MZ.products.forEach(function (product) {
+      pricesOf(product).forEach(function (price) { known[price] = true; });
+    });
+    var words = text(doc.body);
+    all('optgroup[label]').forEach(function (group) { words += ' ' + group.getAttribute('label'); });
+    var stray = (words.match(/(?:Rs\.?|PKR)\s*\d[\d,]*/g) || []).filter(function (amount) { return !known[Number(amount.replace(/\D/g, ''))]; });
+    return stray.concat(words.match(/\d\s*\/-/g) || []);
+  }
+
+  // One card for a design, wherever it is listed: photo, name, price and one button.
+  // A design with one price is ordered straight from its card. A design that comes in sizes sends
+  // the customer to its own page instead, because the size is chosen there.
+  function checkCard(card, where) {
+    var product = byId(MZ.products, card.getAttribute('data-product'));
+    if (!check(where + ': the card is for a design in the shop data', !!product, card.getAttribute('data-product'))) return null;
+    var label = where + ', ' + product.name;
+    var page = '/' + product.path;
+    var name = card.querySelector('.product__name a');
+    var photo = card.querySelector('a.product__media');
+    var order = card.querySelector('[data-order]');
+    var action = card.querySelector('.product__actions a');
+
+    check(label + ': the name and the photo lead to the design\'s own page',
+      !!name && text(name) === product.name && new URL(name.href).pathname === page &&
+      !!photo && new URL(photo.href).pathname === page && !!photo.querySelector('img[alt]:not([alt=""])'), name ? text(name) + ' ' + name.href : 'no name link');
+    equal(label + ': the price', text(card.querySelector('[data-price]')), priceLabel(product, null));
+    check(label + ': the card has no size buttons or boxes to fill in', all('.chip, input, select', card).length === 0);
+    if (product.sized) {
+      check(label + ': it comes in sizes, so its button leads to its page to choose one',
+        !order && !!action && text(action) === 'Choose size' && new URL(action.href).pathname === page && (action.getAttribute('aria-label') || '') === 'Choose a size for ' + product.name, action ? text(action) : 'no button');
+    } else {
+      check(label + ': its button orders it on the shop\'s WhatsApp', !!order && order === action && isShopLink(order.href) && order.getAttribute('data-wa') === 'shop-card', order ? order.href.slice(0, 90) : 'no order link');
+      if (order) {
+        equal(label + ': order message', messageOf(order.href), orderText(product, null, { url: pageAddress(product) }));
+        equal(label + ': the button says what it orders, for screen readers', order.getAttribute('aria-label'), 'Order ' + product.name + ' on WhatsApp');
+      }
+    }
+    if (action) {
+      var tap = action.getBoundingClientRect();
+      check(label + ': the button is big enough to tap (44px high)', tap.height >= 44 && tap.width >= 44, Math.round(tap.width) + 'x' + Math.round(tap.height));
+    }
+    return product;
+  }
+
+  // The price list: one line for each range, with the price of its designs and how many there are.
+  // Each line leads to that range in the shop.
+  function checkRates(scope, label) {
+    var rates = all(scope + ' .rate');
+    var withDesigns = MZ.ranges.filter(function (range) { return MZ.products.some(function (product) { return product.range === range.id; }); });
+    equal(label + ': one line for each range', rates.length, MZ.ranges.length);
+    rates.forEach(function (rate, index) {
+      var range = MZ.ranges[index];
+      var link = rate.querySelector('a.rate__link');
+      if (!range || !link) { check(label + ': line ' + (index + 1) + ' is a link to a range', false); return; }
+      var count = MZ.products.filter(function (product) { return product.range === range.id; }).length;
+      var name = text(rate.querySelector('.rate__name'));
+      var note = text(rate.querySelector('.rate__note'));
+      var url = new URL(link.href);
+      equal(label + ', ' + name + ': the price is the price of its designs', text(rate.querySelector('.rate__price')), rangeLabel(range));
+      check(label + ', ' + name + ': it says how many designs there are', note.indexOf(count === 1 ? '1 design' : count + ' designs') === 0, note);
+      check(label + ', ' + name + ': it leads to that range in the shop', url.pathname === '/shop/' && url.hash === '#range-' + range.id && name.length > 3, link.getAttribute('href'));
+    });
+    info('rangesWithDesigns', withDesigns.length);
+  }
+
+  // The size buttons on the page of a design that comes in sizes.
   function checkPicker(rootNode, product, label) {
     var order = rootNode.querySelector('[data-order]');
     var price = rootNode.querySelector('[data-price]');
@@ -1068,43 +1249,415 @@
     });
   }
 
+  // The quantity buttons and box on a design's page, and the message that follows them.
+  function checkQuantity(rootNode, product, size, label) {
+    var order = rootNode.querySelector('[data-order]');
+    var field = rootNode.querySelector('[data-qty]');
+    var less = rootNode.querySelector('[data-step="-1"]');
+    var more = rootNode.querySelector('[data-step="1"]');
+    var address = pageAddress(product);
+    if (!check(label + ': there is a quantity box with a button on each side', !!field && !!less && !!more && !!nameOf(field) && !!nameOf(less) && !!nameOf(more))) return;
+
+    var state = function () { return field.value + ' | ' + messageOf(order.href); };
+    var want = function (shownValue, quantity) { return shownValue + ' | ' + orderText(product, size, { quantity: quantity, url: address }); };
+    var type = function (value) { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); };
+    var leave = function () { field.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    equal(label + ': the quantity starts at 1, and one of something is not spelled out in the message', state(), want('1', 0));
+    more.click();
+    equal(label + ': "one more" makes it 2, and the message gives the quantity and the price of each', state(), want('2', 2));
+    more.click();
+    less.click();
+    equal(label + ': up one and down one comes back to 2', state(), want('2', 2));
+    less.click();
+    less.click();
+    less.click();
+    equal(label + ': "one less" stops at 1', state(), want('1', 0));
+    type('5');
+    equal(label + ': a typed quantity is used straight away', state(), want('5', 5));
+    type('500');
+    equal(label + ': a quantity over 20 is sent as 20', messageOf(order.href), orderText(product, size, { quantity: 20, url: address }));
+    leave();
+    equal(label + ': and the box is corrected to 20 once it is left', state(), want('20', 20));
+    for (var i = 0; i < 3; i++) more.click();
+    equal(label + ': "one more" stops at 20', state(), want('20', 20));
+    type('');
+    equal(label + ': an emptied box counts as 1', messageOf(order.href), orderText(product, size, { url: address }));
+    leave();
+    equal(label + ': and is filled in again as 1', state(), want('1', 0));
+    type('-4');
+    leave();
+    equal(label + ': a quantity below 1 becomes 1', state(), want('1', 0));
+    type('3');
+
+    var shownMessage = rootNode.querySelector('[data-message]');
+    equal(label + ': the message shown on the page is the one the button sends (the link adds only the page address)', shownMessage ? shownMessage.textContent : '', orderText(product, size, { quantity: 3 }));
+    equal(label + ': the round WhatsApp button orders this design too, with the same message', messageOf(doc.querySelector('.float').href), messageOf(order.href));
+    [less, more].forEach(function (button) {
+      var tap = button.getBoundingClientRect();
+      check(label + ': "' + nameOf(button) + '" is big enough to tap (44px)', tap.height >= 44 && tap.width >= 44, Math.round(tap.width) + 'x' + Math.round(tap.height));
+    });
+  }
+
+  // What the shop page does: every design, range by range, twelve to a page; the list of ranges on the
+  // left (the "Range" box on a phone); the search box; and the three filters.
   tests['shop-order'] = async function () {
-    var cards = all('.products--shop [data-product]');
+    var floor = doc.querySelector('.shopfloor');
+    var cards = all('.shopfloor .product[data-product]');
+    var ids = cards.map(function (card) { return card.getAttribute('data-product'); });
     equal('the shop lists every design', cards.length, MZ.products.length);
-    cards.forEach(function (card) {
-      var product = byId(MZ.products, card.getAttribute('data-product'));
-      checkPicker(card, product, 'design ' + product.number);
-      var view = all('a', card).filter(function (link) { return /View Design/.test(text(link)); })[0];
-      check('design ' + product.number + ': "View Design" leads to its own page', !!view && new URL(view.href).pathname === '/' + product.path, view ? view.href : '');
+    check('and lists each of them once', MZ.products.every(function (product) { return ids.filter(function (id) { return id === product.id; }).length === 1; }), ids.join(', '));
+    check('a design goes by its name: no name has a number in it', MZ.products.every(function (product) { return product.name.length > 2 && !/\d/.test(product.name); }), MZ.products.map(function (product) { return product.name; }).join(', '));
+    var names = MZ.products.map(function (product) { return product.name; });
+    check('no two designs share a name, so a name is enough to tell them apart', names.every(function (name, index) { return names.indexOf(name) === index; }), names.join(', '));
+
+    var header = doc.querySelector('.site-header');
+    var sections = all('.shopfloor .range');
+    var links = all('.shopnav__list a');
+    var pick = $('range-pick');
+    var search = $('shop-search');
+    var status = $('shop-status');
+    var pager = $('shop-pages');
+    var filters = { colour: $('filter-colour'), bed: $('filter-bed'), price: $('filter-price') };
+    var filterBox = $('shop-filters');
+    var more = $('shop-more');
+    var clear = $('shop-clear');
+    var empty = $('shop-empty');
+    var emptyText = $('shop-empty-text');
+    var everyRange = $('shop-every-range');
+    var startAgain = $('shop-start-again');
+    var wide = innerWidth >= 900;
+    var PER = 12;
+    var SPARE = 3;
+    if (!check('the shop has its list of ranges, its search box, its filters and its page buttons',
+      !!floor && !!pick && !!search && !!status && !!pager && !!filters.colour && !!filters.bed && !!filters.price && !!filterBox && !!more && !!clear && !!empty && !!emptyText && !!everyRange && !!startAgain && links.length > 1)) return;
+
+    var idOf = function (card) { return card.getAttribute('data-product'); };
+    var marked = function () { return links.filter(function (link) { return link.getAttribute('aria-current') === 'true'; }); };
+    // The cards the script has switched on (read straight away, without waiting for anything to finish moving).
+    var showing = function () { return cards.filter(function (card) { return !card.hidden && !card.closest('.range').hidden; }); };
+    var same = function (one, other) { return one.length === other.length && one.every(function (item, index) { return item === other[index]; }); };
+    var choose = async function (select, value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); await frames(); };
+    var type = async function (words) { search.value = words; search.dispatchEvent(new Event('input', { bubbles: true })); await frames(); };
+    var pageButtons = function () { return all('#shop-pages button'); };
+    var pagesFor = function (count) {
+      var pages = Math.max(1, Math.ceil(count / PER));
+      if (pages > 1 && count - (pages - 1) * PER <= SPARE) pages--;
+      return pages;
+    };
+    var sliceFor = function (list, page) {
+      var pages = pagesFor(list.length);
+      var first = (page - 1) * PER;
+      return list.slice(first, page === pages ? list.length : first + PER);
+    };
+    var statusFor = function (count, page) {
+      var pages = pagesFor(count);
+      if (!count) return 'No designs found';
+      if (pages < 2) return count + (count === 1 ? ' design' : ' designs');
+      var first = (page - 1) * PER;
+      return 'Showing ' + (first + 1) + ' to ' + (page === pages ? count : first + PER) + ' of ' + count + ' designs';
+    };
+    // The page should be showing the first page of exactly these cards, and say so above them.
+    var expectCards = function (label, want) {
+      var first = sliceFor(want, 1);
+      var got = showing();
+      return check(label, same(got.map(idOf), first.map(idOf)) && text(status) === statusFor(want.length, 1) && pager.hidden === (pagesFor(want.length) < 2),
+        'showing ' + (got.map(idOf).join(' ') || 'nothing') + ', "' + text(status) + '"; expected ' + (first.map(idOf).join(' ') || 'nothing') + ', "' + statusFor(want.length, 1) + '"');
+    };
+    var underHeader = function () { return Math.abs(floor.getBoundingClientRect().top - header.getBoundingClientRect().bottom) < 3; };
+    // The words a design can be found by, worked out here in the test from what the page shows.
+    var findable = function (card) {
+      var section = card.closest('.range');
+      return [text(card.querySelector('.product__name')), (card.querySelector('img') || {}).alt || '', text(section.querySelector('h2')), text(card.querySelector('.product__price')), text(section.querySelector('.range__price'))]
+        .join(' ').toLowerCase().replace(/(\d),(?=\d)/g, '$1');
+    };
+
+    // ----- Twelve designs to a page.
+    expectCards('to begin with nothing is chosen: the first page of all the designs is showing', cards);
+    check('and "All designs" is the one marked in the list of ranges', marked().length === 1 && marked()[0] === links[0], marked().map(text).join(', '));
+    var pages = pagesFor(cards.length);
+    var seen = [];
+    for (var page = 1; page <= pages; page++) {
+      if (page > 1) {
+        pageButtons().filter(function (button) { return text(button) === 'Next'; })[0].click();
+        await frames();
+        check('page ' + page + ': the page button brings the top of the designs up under the header', await until(underHeader, 4000),
+          Math.round(floor.getBoundingClientRect().top) + ' against ' + Math.round(header.getBoundingClientRect().bottom));
+      }
+      await settled(2000);
+      var onPage = showing();
+      check('page ' + page + ' of ' + pages + ': shows its designs, in the order of the shop', same(onPage.map(idOf), sliceFor(cards, page).map(idOf)), onPage.map(idOf).join(' '));
+      check('page ' + page + ': every card on it can be seen, and no other', cards.every(function (card) { return shown(card) === (onPage.indexOf(card) >= 0); }));
+      equal('page ' + page + ': the line above the designs says which are showing', text(status), statusFor(cards.length, page));
+      check('page ' + page + ': a range has its heading only when one of its designs is on the page', sections.every(function (section) {
+        return section.hidden === !all('.product', section).some(function (card) { return !card.hidden; });
+      }));
+      onPage.forEach(function (card) { checkCard(card, 'shop'); });
+      seen = seen.concat(onPage.map(idOf));
+      if (pages > 1) {
+        var buttons = pageButtons();
+        var numbers = [];
+        for (var n = 1; n <= pages; n++) numbers.push(String(n));
+        var current = buttons.filter(function (button) { return button.getAttribute('aria-current') === 'page'; });
+        equal('page ' + page + ': the buttons are Previous, a number for each page, and Next', buttons.map(text).join(' '), ['Previous'].concat(numbers, ['Next']).join(' '));
+        check('page ' + page + ': its own number is marked; Previous is off on the first page and Next on the last',
+          current.length === 1 && text(current[0]) === String(page) && buttons[0].disabled === (page === 1) && buttons[buttons.length - 1].disabled === (page === pages));
+        check('page ' + page + ': every page button is big enough to tap (44px) and says what it does', buttons.every(function (button) {
+          var box = button.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44 && /^(Previous page|Next page|Page \d+)$/.test(button.getAttribute('aria-label') || '');
+        }));
+      }
+    }
+    check('going through the pages shows every design, once, in the order of the shop', same(seen, ids), seen.join(' '));
+    if (pages > 1) {
+      check('no page is left with only a design or two: a short last page is joined to the one before', sliceFor(cards, pages).length > SPARE, sliceFor(cards, pages).length + ' on the last page');
+      pageButtons().filter(function (button) { return text(button) === '1'; })[0].click();
+      await frames();
+      expectCards('the button "1" goes back to the first page', cards);
+    } else {
+      check('with one page of designs there are no page buttons', pager.hidden && pageButtons().length === 0);
+    }
+
+    // ----- The designs are laid out range by range, each range under its own heading with its price.
+    var filled = MZ.ranges.filter(function (range) { return MZ.products.some(function (product) { return product.range === range.id; }); });
+    equal('one part of the shop for each range, in the order of the price list', sections.map(function (section) { return section.id; }).join(' '), filled.map(function (range) { return 'range-' + range.id; }).join(' '));
+    sections.forEach(function (section) {
+      var range = byId(MZ.ranges, section.id.replace(/^range-/, ''));
+      var title = text(section.querySelector('h2'));
+      if (!range) return;
+      var inside = all('.product[data-product]', section).map(function (card) { return byId(MZ.products, card.getAttribute('data-product')); });
+      check(title + ': every design under this heading belongs to this range', inside.length > 0 && inside.every(function (product) { return !!product && product.range === range.id; }) &&
+        inside.length === MZ.products.filter(function (product) { return product.range === range.id; }).length, inside.length + ' cards');
+      equal(title + ': the price beside the heading is the price of its designs', text(section.querySelector('.range__price')), rangeLabel(range));
+      check(title + ': the heading names the part for screen readers', section.getAttribute('aria-labelledby') === (section.querySelector('h2') || {}).id && title.length > 3);
     });
 
-    // Choosing on one card must leave the others alone.
-    cards[0].querySelector('.chip input[value="single"]').click();
-    var second = byId(MZ.products, cards[1].getAttribute('data-product'));
-    equal('choosing a size on one design does not change another', messageOf(cards[1].querySelector('[data-order]').href), orderText(second, MZ.sizes[3], { url: pageAddress(second) }));
+    // ----- The list of ranges on the left; on a phone, the "Range" box.
+    equal('the list offers "All designs" and then each range, in the same order', links.map(function (link) { return link.getAttribute('href'); }).join(' '),
+      ['#' + floor.id].concat(sections.map(function (section) { return '#' + section.id; })).join(' '));
+    equal('the "Range" box offers the same', all('option', pick).map(function (option) { return option.value || 'all'; }).join(' '), ['all'].concat(sections.map(function (section) { return section.id; })).join(' '));
+    check('there is no strip of range names across the top of the shop', !doc.querySelector('.rangebar') && getComputedStyle(doc.querySelector('.shopnav')).position !== 'fixed');
+    var navBox = doc.querySelector('.shopnav').getBoundingClientRect();
+    var resultsBox = doc.querySelector('.shopfloor__results').getBoundingClientRect();
+    if (wide) {
+      check('on a wide screen the list stands to the left of the designs', links.every(shown) && navBox.width >= 180 && navBox.right <= resultsBox.left, Math.round(navBox.left) + ' to ' + Math.round(navBox.right) + ', designs from ' + Math.round(resultsBox.left));
+      check('and the "Range" box, which is for phones, is not showing', !shown(pick));
+      check('every line of the list is big enough to tap (44px)', links.every(function (link) { return link.getBoundingClientRect().height >= 44; }));
+    } else {
+      check('on a phone the list has no room beside the designs, so the "Range" box stands above them', !links.some(shown) && shown(pick) && pick.getBoundingClientRect().height >= 44);
+    }
+
+    var wrongCards = [];
+    var wrongMark = [];
+    var wrongAddress = [];
+    var outOfSight = [];
+    for (var i = 0; i < sections.length; i++) {
+      var section = sections[i];
+      var own = all('.product[data-product]', section);
+      // On a wide screen the visitor has scrolled down the designs, with the list still beside them.
+      jump(floor.getBoundingClientRect().top + window.scrollY - header.getBoundingClientRect().height + (wide ? 420 : 0));
+      await frames();
+      if (wide) links[i + 1].click(); else await choose(pick, section.id);
+      await frames();
+      if (wide) await until(underHeader, 4000);
+      await settled(2000);
+      var got = showing();
+      if (!same(got.map(idOf), sliceFor(own, 1).map(idOf)) || !sections.every(function (other) { return other.hidden === (other !== section); }) || text(status) !== statusFor(own.length, 1)) {
+        wrongCards.push(text(section.querySelector('h2')) + ' (showing ' + got.map(idOf).join(' ') + ', "' + text(status) + '")');
+      }
+      if (marked().length !== 1 || marked()[0] !== links[i + 1] || pick.value !== section.id) wrongMark.push(text(links[i + 1]) + ' (marked: ' + (marked().map(text).join(', ') || 'none') + '; box: ' + pick.value + ')');
+      if (location.hash !== '#' + section.id) wrongAddress.push(section.id + ' (address ends ' + (location.hash || 'with nothing') + ')');
+      var headingTop = section.querySelector('h2').getBoundingClientRect().top;
+      if (!got.every(shown) || headingTop < header.getBoundingClientRect().bottom - 1 || headingTop > innerHeight - 40) outOfSight.push(text(section.querySelector('h2')) + ' (heading at ' + Math.round(headingTop) + ' of ' + innerHeight + ')');
+    }
+    check('choosing a range shows the designs of that range and no others, and says how many', wrongCards.length === 0, wrongCards.join(' | '));
+    check('the chosen range is the one marked in the list, and the one the "Range" box shows', wrongMark.length === 0, wrongMark.join(' | '));
+    check('the page address keeps the range (shop/#range-...), so it can be come back to and shared', wrongAddress.length === 0, wrongAddress.join(' | '));
+    check('the chosen range is brought into sight, with its heading clear of the header', outOfSight.length === 0, outOfSight.join(' | '));
+    if (wide) {
+      var navNow = doc.querySelector('.shopnav').getBoundingClientRect();
+      check('the list of ranges stays in sight beside the designs', navNow.top >= header.getBoundingClientRect().bottom - 1 && navNow.top < innerHeight / 2 && links.every(onTop), 'list at ' + Math.round(navNow.top));
+      links[0].click();
+    } else {
+      await choose(pick, '');
+    }
+    await frames();
+    expectCards('"All designs" shows every range again', cards);
+    check('and the range is gone from the page address', location.hash === '' && marked().length === 1 && marked()[0] === links[0], location.hash);
+
+    // ----- The search box.
+    var lone = cards.filter(function (card) {
+      var words = text(card.querySelector('.product__name')).toLowerCase().split(' ');
+      return cards.filter(function (other) { var hay = findable(other); return words.every(function (word) { return hay.indexOf(word) >= 0; }); }).length === 1;
+    })[0];
+    if (check('at least one design has a name that no other design can be mistaken for (the search is tried with it)', !!lone)) {
+      var loneName = text(lone.querySelector('.product__name'));
+      await type('  ' + loneName.toUpperCase().replace(/ /g, '   ') + ' ');
+      expectCards('typing a design\'s name finds that design, however it is typed', [lone]);
+      var counts = links.map(function (link) { return parseInt(text(link.querySelector('.shopnav__count')), 10); });
+      check('the list of ranges counts what was found: one design, in its own range', counts[0] === 1 && links.every(function (link, index) {
+        return index === 0 || counts[index] === (lone.closest('.range').id === link.getAttribute('href').slice(1) ? 1 : 0);
+      }), counts.join(' '));
+      check('the "Range" box counts the same', all('option', pick).every(function (option, index) { return text(option).slice(-3) === '(' + counts[index] + ')'; }), all('option', pick).map(text).join(' | '));
+      check('a button to clear the search has appeared', shown(clear) && text(clear) === 'Clear search and filters');
+      check('the words searched are kept for a visitor who comes back to the page', !!history.state && !!history.state.shop && history.state.shop.query === search.value);
+
+      // The same words inside a range that does not have the design.
+      var elsewhere = sections.filter(function (section) { return section !== lone.closest('.range'); })[0];
+      if (elsewhere) {
+        await choose(pick, elsewhere.id);
+        check('a search inside a range that has no such design shows nothing, and says the design is in another range',
+          showing().length === 0 && shown(empty) && shown(everyRange) && text(emptyText) === 'No design in this range matches "' + search.value.trim().replace(/\s+/g, ' ') + '". 1 design does in the other ranges.', text(emptyText));
+        everyRange.click();
+        await frames();
+        expectCards('"Look in every range" finds it', [lone]);
+        check('and goes back to all the ranges', location.hash === '' && pick.value === '');
+      }
+    }
+    await type('zzzz');
+    check('a search for words no design has shows no design, and says so', showing().length === 0 && shown(empty) && text(emptyText) === 'No design matches "zzzz".' && text(status) === 'No designs found' && !shown(everyRange) && pager.hidden, text(emptyText) + ' | ' + text(status));
+    check('with a way to ask the shop on WhatsApp', all('a[data-wa="shop-search"]', empty).length === 1 && isShopLink(empty.querySelector('a[data-wa]').href) && shown(empty.querySelector('a[data-wa]')));
+    startAgain.click();
+    await frames();
+    expectCards('"Clear search and filters" brings every design back', cards);
+    check('and empties the search box', search.value === '' && !shown(empty) && !shown(clear));
+    var digits = String(Math.min.apply(null, cards.map(function (card) { return +card.getAttribute('data-lowest') || Infinity; })));
+    if (isFinite(+digits)) {
+      await type(digits);
+      expectCards('typing a price as plain digits (' + digits + ') finds the designs at that price', cards.filter(function (card) { return (' ' + findable(card).replace(/[^a-z0-9]+/g, ' ')).indexOf(' ' + digits) >= 0; }));
+      await type('');
+    }
+
+    // ----- The three filters: colour, bed size, price.
+    var sizeIds = MZ.sizes.map(function (size) { return size.id; });
+    var lowest = function (card) { var set = pricesOf(byId(MZ.products, idOf(card))); return set.length ? Math.min.apply(null, set) : 0; };
+    check('every card says what the filters go by: its main colour, the bed sizes it is made for and its lowest price', cards.every(function (card) {
+      var beds = (card.getAttribute('data-beds') || '').split(' ').filter(Boolean);
+      var product = byId(MZ.products, idOf(card));
+      return !!card.getAttribute('data-colour') && beds.length > 0 && beds.every(function (bed) { return sizeIds.indexOf(bed) >= 0; }) &&
+        (!product.sized || same(beds, sizeIds)) && (+card.getAttribute('data-lowest') || 0) === lowest(card);
+    }), cards.filter(function (card) { return !card.getAttribute('data-colour'); }).map(idOf).join(' '));
+    if (innerWidth >= 700) {
+      check('the three filters stand in a row with the search box, always in sight', !shown(more) && [filters.colour, filters.bed, filters.price, search].every(shown));
+    } else {
+      check('on a phone the filters are put away behind a "Filters" button', shown(more) && text(more) === 'Filters' && more.getAttribute('aria-expanded') === 'false' && ![filters.colour, filters.bed, filters.price].some(shown));
+      more.click();
+      await frames();
+      check('which opens them, and says that it has', more.getAttribute('aria-expanded') === 'true' && [filters.colour, filters.bed, filters.price].every(shown) && doc.documentElement.scrollWidth <= doc.documentElement.clientWidth);
+    }
+    check('each filter box is big enough to tap (44px) and has a name for screen readers', [search, pick, filters.colour, filters.bed, filters.price].every(function (box) {
+      return (!shown(box) || box.getBoundingClientRect().height >= 44) && nameOf(box).length > 3;
+    }), [search, pick, filters.colour, filters.bed, filters.price].map(nameOf).join(' | '));
+
+    var colourList = [];
+    cards.forEach(function (card) { var colour = card.getAttribute('data-colour'); if (colourList.indexOf(colour) < 0) colourList.push(colour); });
+    var colourOptions = all('option', filters.colour);
+    check('the colour filter offers "Any colour" and then every colour a design has, and no other', text(colourOptions[0]) === 'Any colour' && colourOptions[0].value === '' &&
+      same(colourOptions.slice(1).map(function (option) { return option.value; }).sort(), colourList.slice().sort()), colourOptions.map(text).join(', '));
+    for (var c = 1; c < colourOptions.length; c++) {
+      await choose(filters.colour, colourOptions[c].value);
+      expectCards('colour "' + colourOptions[c].value + '": shows the designs of that colour and no others', cards.filter(function (card) { return card.getAttribute('data-colour') === colourOptions[c].value; }));
+    }
+    await choose(filters.colour, '');
+
+    var bedOptions = all('option', filters.bed);
+    var bedsUsed = MZ.sizes.filter(function (size) { return cards.some(function (card) { return (' ' + card.getAttribute('data-beds') + ' ').indexOf(' ' + size.id + ' ') >= 0; }); });
+    equal('the bed size filter offers "Any bed size" and then the shop\'s sizes', bedOptions.map(text).join(' | '), ['Any bed size'].concat(bedsUsed.map(function (size) { return size.name; })).join(' | '));
+    for (var s = 1; s < bedOptions.length; s++) {
+      await choose(filters.bed, bedOptions[s].value);
+      expectCards('bed size "' + text(bedOptions[s]) + '": shows the designs made for that bed and no others', cards.filter(function (card) { return (' ' + card.getAttribute('data-beds') + ' ').indexOf(' ' + bedOptions[s].value + ' ') >= 0; }));
+    }
+    await choose(filters.bed, '');
+
+    var steps = [];
+    cards.forEach(function (card) { var amount = +card.getAttribute('data-lowest'); if (amount && steps.indexOf(amount) < 0) steps.push(amount); });
+    steps.sort(function (one, other) { return one - other; });
+    var priceOptions = all('option', filters.price);
+    equal('the price filter offers "Any price" and then "Up to" each price a design starts at, except the highest', priceOptions.map(text).join(' | '),
+      ['Any price'].concat(steps.slice(0, -1).map(function (amount) { return 'Up to ' + rupees(amount); })).join(' | '));
+    for (var p = 1; p < priceOptions.length; p++) {
+      await choose(filters.price, priceOptions[p].value);
+      expectCards('price "' + text(priceOptions[p]) + '": shows the designs at that price or less and no others', cards.filter(function (card) { var amount = +card.getAttribute('data-lowest'); return amount > 0 && amount <= +priceOptions[p].value; }));
+    }
+    await choose(filters.price, '');
+
+    // The filters, the search and the range all work together.
+    var sample = cards[0];
+    var sampleBed = sample.getAttribute('data-beds').split(' ')[0];
+    var cap = priceOptions.filter(function (option) { return +option.value >= +sample.getAttribute('data-lowest'); })[0];
+    await choose(filters.colour, sample.getAttribute('data-colour'));
+    await choose(filters.bed, sampleBed);
+    if (cap) await choose(filters.price, cap.value);
+    var together = cards.filter(function (card) {
+      return card.getAttribute('data-colour') === sample.getAttribute('data-colour') && (' ' + card.getAttribute('data-beds') + ' ').indexOf(' ' + sampleBed + ' ') >= 0 &&
+        (!cap || (+card.getAttribute('data-lowest') > 0 && +card.getAttribute('data-lowest') <= +cap.value));
+    });
+    expectCards('a colour, a bed size and a price together show only the designs that pass all three', together);
+    check('the design they were taken from is among them', together.indexOf(sample) >= 0);
+    if (innerWidth < 700) equal('on a phone the "Filters" button counts the filters that are on', text(more), 'Filters (' + (cap ? 3 : 2) + ')');
+    check('the filters are kept for a visitor who comes back to the page', !!history.state && !!history.state.shop && history.state.shop.colour === filters.colour.value && history.state.shop.bed === sampleBed &&
+      history.state.shop.price === (cap ? cap.value : '') && history.state.shop.page === 1, JSON.stringify(history.state));
+    var inRange = together.filter(function (card) { return card.closest('.range') === sample.closest('.range'); });
+    await choose(pick, sample.closest('.range').id);
+    expectCards('and with a range chosen as well, only the designs of that range', inRange);
+    await choose(pick, '');
+    var nothing = null;
+    colourOptions.slice(1).forEach(function (colour) {
+      priceOptions.slice(1).forEach(function (price) {
+        if (!nothing && !cards.some(function (card) { return card.getAttribute('data-colour') === colour.value && +card.getAttribute('data-lowest') > 0 && +card.getAttribute('data-lowest') <= +price.value; })) nothing = [colour.value, price.value];
+      });
+    });
+    if (nothing) {
+      await choose(filters.bed, '');
+      await choose(filters.colour, nothing[0]);
+      await choose(filters.price, nothing[1]);
+      check('filters that leave no design say so', showing().length === 0 && shown(empty) && text(emptyText) === 'No design matches these filters.' && !shown(everyRange), text(emptyText));
+    }
+    check('"Clear search and filters" is showing while a filter is on', shown(clear));
+    clear.click();
+    await frames();
+    expectCards('and puts every design back', cards);
+    check('with every filter back at "any"', filters.colour.value === '' && filters.bed.value === '' && filters.price.value === '' && search.value === '' && !shown(clear) &&
+      (innerWidth >= 700 || text(more) === 'Filters'));
+
+    // ----- A link from another page names a range in the address (shop/#range-...).
+    var named = sections[sections.length - 1];
+    location.hash = '#' + named.id;
+    await until(function () { return sections.every(function (section) { return section.hidden === (section !== named); }); }, 3000);
+    check('an address that names a range opens the shop at that range', sections.every(function (section) { return section.hidden === (section !== named); }) && marked().length === 1 && marked()[0] === links[links.length - 1]);
+    if (window.CSS && CSS.supports && CSS.supports('selector(:has(*))')) {
+      // What the page looks like before the script has started: the style sheet alone hides the other ranges.
+      floor.classList.remove('is-live');
+      sections.forEach(function (section) { section.hidden = false; });
+      check('and shows that range alone from the first drawing, before the script has started', getComputedStyle(named).display !== 'none' &&
+        sections.every(function (section) { return section === named || getComputedStyle(section).display === 'none'; }));
+      floor.classList.add('is-live');
+    }
+    await choose(pick, '');
+    expectCards('choosing "All designs" from there shows every range again', cards);
+    check('the page itself never scrolls sideways', doc.documentElement.scrollWidth <= doc.documentElement.clientWidth && window.scrollX === 0);
+    jump(0);
+    await frames();
 
     // The exact wording a customer sends, written out in full.
-    var firstCard = byId(MZ.products, cards[0].getAttribute('data-product'));
-    if (firstCard.number === '1047' && MZ.messages.orderIntro === 'Assalam o Alaikum! I would like to order:') {
-      cards[0].querySelector('.chip input[value="king"]').click();
-      var expected = 'Assalam o Alaikum! I would like to order:\n\nDesign: 1047 (Beige Palm Leaf)\nSize: King, 250 x 240 cm';
-      if (on.priced) expected += '\nPrice: Rs. 5,000';
-      if (on.live) expected += '\n\nhttps://www.example.com/shop/beige-palm-leaf-bedsheet-set/';
-      equal('the full order message for design 1047 in King', messageOf(cards[0].querySelector('[data-order]').href), expected);
+    var lilac = byId(MZ.products, 'pc-01');
+    if (lilac && lilac.name === 'Lilac Clover' && lilac.price === 2500 && MZ.messages.orderIntro === 'Assalam o Alaikum! I would like to order:') {
+      var expected = 'Assalam o Alaikum! I would like to order:\n\nDesign: Lilac Clover\nItem: Pure Cotton double bedsheet\nPrice: Rs. 2,500';
+      if (on.live) expected += '\n\nhttps://www.example.com/shop/lilac-clover-pure-cotton-double-bedsheet/';
+      equal('the full order message for Lilac Clover, written out', messageOf(cards[ids.indexOf('pc-01')].querySelector('[data-order]').href), expected);
     }
 
     if (on.priced) {
       // Prices written out, so the format is checked against fixed text and not against the same sum.
-      cards[0].querySelector('.chip input[value="single"]').click();
-      equal('test prices: design 1047 Single', text(cards[0].querySelector('[data-price]')), 'Rs. 3,500');
-      cards[2].querySelector('.chip input[value="single"]').click();
-      equal('test prices: design 1051 Single has no price yet', text(cards[2].querySelector('[data-price]')), NO_PRICE);
-      cards[2].querySelector('.chip input[value="double"]').click();
-      equal('test prices: design 1051 Double', text(cards[2].querySelector('[data-price]')), 'Rs. 4,200');
-      equal('test prices: design 1052 has no prices', text(cards[3].querySelector('[data-price]')), NO_PRICE);
+      var priceOn = function (id) { return text(cards[ids.indexOf(id)].querySelector('[data-price]')); };
+      equal('test prices: a design priced in every size shows its lowest price', priceOn('design-1047'), 'From Rs. 3,500');
+      equal('test prices: a design with one price for every size shows that price', priceOn('design-1050'), 'Rs. 4,000');
+      equal('test prices: a design with only one size priced says "From"', priceOn('design-1051'), 'From Rs. 4,200');
+      equal('test prices: a design with no price yet says so', priceOn('design-1052'), NO_PRICE);
+      equal('test prices: the printed sets are headed with their lowest price', text(doc.querySelector('#range-printed-sets .range__price')), 'from Rs. 3,500');
     } else {
-      check('no price is shown or invented', cards.every(function (card) { return text(card.querySelector('[data-price]')) === NO_PRICE; }));
-      check('no currency amount appears anywhere on the page', !/Rs\.?\s*\d|PKR\s*\d|\d\s*\/-/.test(text(doc.body)));
+      var stray = strayAmounts();
+      check('every price on the page is one set in the shop data (none is invented)', stray.length === 0, stray.join(', '));
     }
   };
 
@@ -1113,24 +1666,37 @@
   tests['product-page'] = async function () {
     var rootNode = doc.querySelector('.pd[data-product]');
     var product = byId(MZ.products, rootNode.getAttribute('data-product'));
-    equal('the heading names the design', text(doc.querySelector('h1')).indexOf(product.name), 0);
-    check('the design number is shown', text(rootNode).indexOf('Design ' + product.number) >= 0);
+    var range = rangeOf(product);
+    var label = product.name;
+    var order = rootNode.querySelector('[data-order]');
+    var address = pageAddress(product);
 
-    // Photo gallery
+    equal('the heading starts with the name of the design', text(doc.querySelector('h1')).indexOf(product.name), 0);
+    var rangeLink = rootNode.querySelector('.pd__range a');
+    check('the page says which range the design is from, and leads back to it in the shop', !!rangeLink && text(rangeLink).length > 3 &&
+      new URL(rangeLink.href).pathname === '/shop/' && new URL(rangeLink.href).hash === '#range-' + range.id && (await lookUp('/shop/')).ids.indexOf('range-' + range.id) >= 0, rangeLink ? rangeLink.getAttribute('href') : 'no link');
+    equal('the breadcrumb ends with the name of the design', text(doc.querySelector('.crumbs [aria-current="page"]')), product.name);
+
+    // Photos. Most designs have one; a design with more has small pictures to change between them.
     var slides = all('[data-slide]', rootNode);
     var thumbs = all('.pd__thumb', rootNode);
-    equal('one small picture for each photo', thumbs.length, slides.length);
-    check('at least two photos', slides.length >= 2, slides.length);
+    check('at least one photo', slides.length >= 1, slides.length);
+    equal('small pictures are offered only when there is more than one photo', thumbs.length, slides.length > 1 ? slides.length : 0);
     var showing = function () { return slides.map(function (slide) { return shown(slide.querySelector('img')) ? '1' : '0'; }).join(''); };
     equal('only the first photo shows to begin with', showing(), '1' + new Array(slides.length).join('0'));
+    var first = slides[0].querySelector('img');
+    await until(function () { return first.complete && first.naturalWidth > 0; }, 5000);
+    check('the first photo loads, and is not held back', first.complete && first.naturalWidth > 0 && first.getAttribute('loading') !== 'lazy', first.currentSrc);
+    check('the photo is described for people who cannot see it', (first.getAttribute('alt') || '').indexOf(product.name) >= 0 && first.alt.length > product.name.length + 10, first.alt);
     var sequence = [];
     for (var i = 1; i < thumbs.length; i++) sequence.push(i);
-    sequence.push(0);
+    if (thumbs.length) sequence.push(0);
     for (var s = 0; s < sequence.length; s++) {
       var index = sequence[s];
       thumbs[index].click();
       var picture = slides[index].querySelector('img');
       await until(function () { return picture.complete && picture.naturalWidth > 0; }, 5000);
+      await settled(1500);
       var want = slides.map(function (slide, position) { return position === index ? '1' : '0'; }).join('');
       equal('pressing small picture ' + (index + 1) + ' shows photo ' + (index + 1) + ' and hides the others', showing(), want);
       check('photo ' + (index + 1) + ' loads', picture.complete && picture.naturalWidth > 0, picture.currentSrc);
@@ -1139,14 +1705,111 @@
       check('small picture ' + (index + 1) + ' is big enough to tap', tap.width >= 44 && tap.height >= 44, Math.round(tap.width) + 'x' + Math.round(tap.height));
     }
 
-    checkPicker(rootNode, product, 'design ' + product.number);
+    // Choosing and ordering
+    check('the order button says "Order on WhatsApp" and goes to the shop\'s WhatsApp', !!order && text(order) === 'Order on WhatsApp' && isShopLink(order.href) && order.getAttribute('data-wa') === 'product-page');
+    var chosen = null;
+    if (product.sized) {
+      checkPicker(rootNode, product, label);
+      chosen = MZ.sizes[MZ.sizes.length - 1];   // the size the picker was left on
+      var rows = all('.pd__details tbody tr').map(function (row) { return all('th, td', row).map(text).join(' / '); });
+      equal('the size table', rows.join(' | '), MZ.sizes.map(function (size) { return size.name + ' / ' + size.sheet.replace(' x ', ' \u00d7 ') + ' / ' + size.pack; }).join(' | '));
+    } else {
+      equal(label + ': the price', text(rootNode.querySelector('[data-price]')), priceLabel(product, null));
+      check(label + ': one price and one size, so there are no size buttons and no size table', all('.chip, [data-pack], .pd__details table', rootNode).length === 0);
+      equal(label + ': order message', messageOf(order.href), orderText(product, null, { url: address }));
+      var packLine = rootNode.querySelector('.pd__pack');
+      check(label + ': what is in the pack is said in one plain line, or left out when it is not known', !packLine || /^In the pack: .{8,}\.$/.test(text(packLine)), packLine ? text(packLine) : '');
+      check(label + ': the page offers a way to ask for measurements', all('.pd__details a', rootNode).some(function (link) { return isShopLink(link.href) && messageOf(link.href) === MZ.messages.general; }));
+    }
+    checkQuantity(rootNode, product, chosen, label);
 
-    var rows = all('.pd__details tbody tr').map(function (row) { return all('th, td', row).map(text).join(' / '); });
-    equal('the size table', rows.join(' | '), MZ.sizes.map(function (size) { return size.name + ' / ' + size.sheet.replace(' x ', ' \u00d7 ') + ' / ' + size.pack; }).join(' | '));
-    var others = all('.products--three [data-product]').map(function (card) { return card.getAttribute('data-product'); });
-    check('"You may also like" shows the other three designs', others.length === 3 && others.indexOf(product.id) < 0, others.join(', '));
+    // The message as the customer will send it
+    var bubble = rootNode.querySelector('.chat');
+    check('the message is shown before it is sent, and says which number it goes to', shown(bubble) && text(bubble.querySelector('.chat__title')).indexOf(MZ.whatsappDisplay) >= 0 && shown(rootNode.querySelector('[data-message]')));
+    var card = rootNode.querySelector('.chat__card');
+    if (on.live) {
+      var preview = card ? card.querySelector('img') : null;
+      if (preview) {
+        preview.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await until(function () { return preview.complete && preview.naturalWidth > 0; }, 5000);
+      }
+      check('the preview shows the photo card that WhatsApp adds from the page address', !!preview && shown(preview) && preview.naturalWidth > 0 && text(card).indexOf(text(doc.querySelector('h1'))) >= 0, preview ? preview.currentSrc : 'no card');
+      check('that photo is the one link previews are told to use', !!preview && attr('meta[property="og:image"]', 'content') === SITE + new URL(preview.src).pathname, attr('meta[property="og:image"]', 'content'));
+      check('and the page says where the photo comes from', /carries a link to this page/.test(text(bubble)));
+    } else {
+      check('no photo card is promised before the site has a web address', !card && !/carries a link/.test(text(bubble)));
+    }
+
+    // The photo itself, for the chat
+    var share = rootNode.querySelector('[data-share]');
+    var saved = share ? new URL(share.href) : null;
+    check('a second button saves the design\'s photo, a JPEG from this site', !!share && text(share) === 'Save the photo' && share.tagName === 'A' && !share.getAttribute('role') &&
+      saved.origin === location.origin && saved.pathname === '/' + product.photo && /\.jpg$/.test(saved.pathname) && (await lookUp(saved.pathname)).ok, share ? share.getAttribute('href') : 'no button');
+    equal('the saved photo is named after the design', share ? share.getAttribute('download') : '', slugOf(product) + '.jpg');
+    check('a line under it says what to do with the photo', /attach it in our WhatsApp chat/.test(text(rootNode.querySelector('[data-share-note]'))));
+
+    var others = all('main .products .product[data-product]');
+    var otherIds = others.map(function (other) { return other.getAttribute('data-product'); });
+    check('four more designs are suggested, none of them this one and none twice', others.length === 4 && otherIds.indexOf(product.id) < 0 && otherIds.every(function (id, position) { return otherIds.indexOf(id) === position; }), otherIds.join(', '));
+    others.forEach(function (other) { checkCard(other, 'more designs'); });
+    check('a link under them leads to the whole shop', all('main .more a').some(function (link) { return new URL(link.href).pathname === '/shop/'; }));
     check('there is no advertisement on a design page', all('.ad-slot').length === 0);
-    if (!on.priced) check('no currency amount appears anywhere on the page', !/Rs\.?\s*\d|PKR\s*\d/.test(text(doc.body)));
+    if (!on.priced) {
+      var stray = strayAmounts();
+      check('every price on the page is one set in the shop data (none is invented)', stray.length === 0, stray.join(', '));
+    }
+  };
+
+  /* =====================================================================
+     sending the photo with the order, on a phone that can hand a file to another app
+     ===================================================================== */
+
+  tests['share-photo'] = async function () {
+    var rootNode = doc.querySelector('.pd[data-product]');
+    var product = byId(MZ.products, rootNode.getAttribute('data-product'));
+    var button = rootNode.querySelector('[data-share]');
+    var note = rootNode.querySelector('[data-share-note]');
+    var size = null;
+
+    equal('on such a phone the second button offers to send the photo', text(button), 'Send with the photo attached');
+    equal('it is announced as a button', button.getAttribute('role'), 'button');
+    check('the line under it says to choose WhatsApp and then the shop\'s chat', /Choose WhatsApp, then our chat/.test(text(note)), text(note));
+    check('the ordinary order button is still there, and still first', rootNode.querySelector('[data-order]').compareDocumentPosition(button) === Node.DOCUMENT_POSITION_FOLLOWING && isShopLink(rootNode.querySelector('[data-order]').href));
+
+    if (product.sized) {
+      size = byId(MZ.sizes, 'double');
+      rootNode.querySelector('.chip input[value="double"]').click();
+    }
+    rootNode.querySelector('[data-step="1"]').click();
+    var wanted = orderText(product, size, { quantity: 2 });
+
+    button.click();
+    var handed = await until(function () { return log.shared.length === 1; }, 8000);
+    if (!check('pressing it hands something to the phone\'s share list', handed, 'nothing was shared')) return;
+    var sent = log.shared[0];
+    equal('one file is handed over', sent.files.length, 1);
+    var file = sent.files[0] || {};
+    check('it is the photo of this design: a JPEG, named after the design', file.type === 'image/jpeg' && file.size > 20000 && file.name === slugOf(product) + '.jpg', JSON.stringify(file));
+    if (extra === 'share-caption-refused') {
+      equal('a phone that will not take words with a photo is given the photo alone', sent.text, null);
+    } else {
+      equal('the order goes with it as the caption, as chosen on the page', sent.text, wanted);
+    }
+    equal('the order is copied as well, in case WhatsApp drops the caption', log.copied[log.copied.length - 1], wanted);
+    check('the page address is left out: the photo itself is in the chat', (sent.text || '').indexOf('http') < 0 && wanted.indexOf('http') < 0);
+    await wait(60);
+    equal('afterwards the button says the same as before', text(button), 'Send with the photo attached');
+    check('the button is not left looking busy', !button.hasAttribute('aria-busy'));
+
+    button.click();
+    await until(function () { return log.shared.length === 2; }, 3000);
+    equal('pressing it again sends again', log.shared.length, 2);
+    var fetched = performance.getEntriesByType('resource').filter(function (entry) { return entry.initiatorType === 'fetch' && entry.name === location.origin + '/' + product.photo; });
+    equal('the photo was fetched once, not once for every press', fetched.length, 1);
+    var onDisk = await fetch('/' + product.photo, { cache: 'no-store' }).then(function (response) { return response.blob(); });
+    equal('the file handed over is the whole photo (same size as the file on the site)', file.size, onDisk.size);
+    check('nothing was opened, and the page stayed where it is', log.opened.length === 0 && log.navigated.length === 0 && !!doc.querySelector('.pd'));
+    check('nothing was saved in the browser or handed to analytics', Object.keys(localStorage).length === 0 && doc.cookie === '' && layer().length === 0);
   };
 
   /* =====================================================================
@@ -1188,6 +1851,7 @@
     var palm = byId(MZ.products, 'design-1047');
     var double = byId(MZ.sizes, 'double');
     var king = byId(MZ.sizes, 'king');
+    var oneSize = MZ.products.filter(function (product) { return !product.sized; })[0];   // a design with one size and one price
     var url;
 
     equal('the name field stops at 60 characters', $('f-name').getAttribute('maxlength'), '60');
@@ -1197,17 +1861,38 @@
     fill({ name: 'Ayesha Khan', design: 'design-1051', size: 'double', quantity: '2', note: 'Please confirm the price.' });
     url = send();
     check('order: WhatsApp is opened once, with the shop\'s number', !!url && isShopLink(url), url);
-    equal('order: the message', messageOf(url), orderText(rose, double, { quantity: 2, name: 'Ayesha Khan', note: 'Please confirm the price.' }));
-    if (MZ.messages.orderIntro === 'Assalam o Alaikum! I would like to order:') {
+    equal('order: the message', messageOf(url), orderText(rose, double, { quantity: 2, name: 'Ayesha Khan', note: 'Please confirm the price.', url: pageAddress(rose) }));
+    if (MZ.messages.orderIntro === 'Assalam o Alaikum! I would like to order:' && rose.name === 'Purple Rose Stripe' && priced(rose.prices.double)) {
       equal('order: the message, written out in full', messageOf(url),
-        'Assalam o Alaikum! I would like to order:\n\nDesign: 1051 (Purple Rose Stripe)\nSize: Double, 230 x 240 cm\nQuantity: 2\n' +
-        (on.priced ? 'Price: Rs. 4,200 each\n' : '') + 'Name: Ayesha Khan\nMessage: Please confirm the price.');
+        'Assalam o Alaikum! I would like to order:\n\nDesign: Purple Rose Stripe\nSize: Double, 230 x 240 cm\nQuantity: 2\n' +
+        'Price: ' + (on.priced ? 'Rs. 4,200' : rupees(rose.prices.double)) + ' each\nName: Ayesha Khan\nMessage: Please confirm the price.' +
+        (on.live ? '\n\nhttps://www.example.com/shop/purple-rose-stripe-bedsheet-set/' : ''));
     }
     check('order: no error is shown', error.hidden && !text(error));
 
-    // 2. Only part of the form filled in
+    // 2. A design that has one size and one price: the size list does not apply to it
+    var pick = function (id) { $('f-design').value = id; $('f-design').dispatchEvent(new Event('change', { bubbles: true })); };
+    check('the size list can be used to begin with', !$('f-size').disabled);
+    pick(oneSize.id);
+    check('choosing a design with one size switches the size list off', $('f-size').disabled);
+    pick('design-1047');
+    check('choosing a printed set switches it on again', !$('f-size').disabled);
+    pick(oneSize.id);
+    pick('');
+    check('and so does going back to "Not sure yet"', !$('f-size').disabled);
+    fill({ name: 'Hina', design: oneSize.id, size: 'king', quantity: '3' });
+    equal('one-size design: the message says what the item is and its price, and leaves the size out', messageOf(send()), orderText(oneSize, null, { quantity: 3, name: 'Hina', url: pageAddress(oneSize) }));
+    if (oneSize.id === 'pc-01' && oneSize.name === 'Lilac Clover' && oneSize.price === 2500 && MZ.messages.orderIntro === 'Assalam o Alaikum! I would like to order:') {
+      equal('one-size design: the message, written out in full', messageOf(log.opened[log.opened.length - 1]),
+        'Assalam o Alaikum! I would like to order:\n\nDesign: Lilac Clover\nItem: Pure Cotton double bedsheet\nQuantity: 3\nPrice: Rs. 2,500 each\nName: Hina' +
+        (on.live ? '\n\nhttps://www.example.com/shop/lilac-clover-pure-cotton-double-bedsheet/' : ''));
+    }
+    fill({ design: oneSize.id });
+    equal('one-size design, one of it: the price is not called "each"', messageOf(send()), orderText(oneSize, null, { quantity: 1, url: pageAddress(oneSize) }));
+
+    // 3. Only part of the form filled in
     fill({ design: 'design-1047' });
-    equal('design only: the message', messageOf(send()), orderText(palm, null, { quantity: 1 }));
+    equal('design only: the message', messageOf(send()), orderText(palm, null, { quantity: 1, url: pageAddress(palm) }));
     fill({ size: 'king' });
     equal('size only: the message', messageOf(send()), orderText(null, king, { quantity: 1 }));
     fill({ note: 'Do you have this in blue?' });
@@ -1237,15 +1922,10 @@
     check('card number in the name is refused', send() === null && !error.hidden);
     equal('the warning is announced to screen readers', error.getAttribute('role'), 'alert');
 
-    var harmless = ['Call me on 0311 7464641', '+92 311 7464641', '4111 1111 1111 1112', 'sizes 230 x 240 and 250 x 240', 'order 12345 for 2 sets'];
-    var numbers = MZ.products.map(function (product) { return product.number; });
-    // Several design numbers typed in a row can add up like a card number. Find such a row and make sure it is let through.
-    var lucky = '';
-    numbers.forEach(function (a) { numbers.forEach(function (b) { numbers.forEach(function (c) { numbers.forEach(function (d) {
-      if (!lucky && luhn(a + b + c + d)) lucky = [a, b, c, d].join(' ');
-    }); }); }); });
-    if (lucky) harmless.push(lucky);
-    info('designNumbersThatLookLikeACard', lucky);
+    var harmless = ['Call me on 0311 7464641', '+92 311 7464641', '4111 1111 1111 1112', 'sizes 230 x 240 and 250 x 240', 'order 12345 for 2 sets', '2 Lilac Clover and 1 Navy Medallion, total Rs. 8,300'];
+    check('the samples of ordinary numbers really are not card numbers', harmless.every(function (sample) {
+      return (sample.match(/\d(?:[ -]?\d){12,18}/g) || []).every(function (run) { return !luhn(run.replace(/\D/g, '')); });
+    }));
     harmless.forEach(function (sample) {
       fill({ note: sample });
       url = send();
@@ -1259,7 +1939,8 @@
     fill({ name: hostileName, design: 'design-1047', size: 'king', note: hostileNote });
     url = send();
     check('hostile text: the link still goes only to the shop\'s WhatsApp', !!url && isShopLink(url), url);
-    equal('hostile text: it arrives as plain words, exactly as typed', messageOf(url), orderText(palm, king, { quantity: 1, name: hostileName, note: hostileNote }));
+    equal('hostile text: it arrives as plain words, exactly as typed', messageOf(url), orderText(palm, king, { quantity: 1, name: hostileName, note: hostileNote, url: pageAddress(palm) }));
+    check('hostile text: the only address added to the message is the design\'s own page', !on.live || messageOf(url).split('\n').pop() === SITE + '/' + palm.path, messageOf(url).split('\n').pop());
     check('hostile text: nothing was added to the page', doc.body.getElementsByTagName('*').length === before && !doc.querySelector('img[src="x"]') && error.hidden);
     await wait(150);
     check('hostile text: nothing ran', window.__xss === undefined);
@@ -1322,7 +2003,8 @@
     send();
     await wait(200);
     check('with new tabs blocked, WhatsApp opens in the same tab instead', log.navigated.length === 1 && isShopLink(log.navigated[0]), log.navigated.join(' , '));
-    equal('the message is the same', messageOf(log.navigated[0] || ''), orderText(byId(MZ.products, 'design-1051'), byId(MZ.sizes, 'double'), { quantity: 1, name: 'Ayesha Khan' }));
+    var rose = byId(MZ.products, 'design-1051');
+    equal('the message is the same', messageOf(log.navigated[0] || ''), orderText(rose, byId(MZ.sizes, 'double'), { quantity: 1, name: 'Ayesha Khan', url: pageAddress(rose) }));
   };
 
   /* =====================================================================
@@ -1384,6 +2066,7 @@
     opener.focus();
     opener.click();
     await frames();
+    await settled(1500);
     var dialog = doc.querySelector('dialog.prefs');
     check('it opens a panel', !!dialog && dialog.open && shown(dialog));
     check('the panel is a proper dialog with a title', !!dialog && dialog.matches(':modal') && text($('prefs-title')) === 'Privacy preferences' && dialog.getAttribute('aria-labelledby') === 'prefs-title');
@@ -1478,6 +2161,7 @@
     else {
       barButton('Manage preferences').click();
       await frames();
+      await settled(1500);   // the panel lifts into place
       var dialog = doc.querySelector('dialog.prefs');
       if (!check(label + ': "Manage preferences" opens the panel', !!dialog && dialog.open && dialog.matches(':modal'))) return;
       var analyticsBox = $('prefs-analytics');
@@ -1599,8 +2283,12 @@
     var done = {};
     var detail = doc.querySelector('.pd[data-product]');
     if (detail) {
-      detail.querySelector('.chip input[value="king"]').click();
+      var king = detail.querySelector('.chip input[value="king"]');   // only a design that comes in sizes has size buttons
+      if (king) king.click();
+      detail.querySelector('[data-step="1"]').click();
       detail.querySelector('[data-order]').click();
+      var saver = detail.querySelector('[data-share]');
+      if (saver) { saver.addEventListener('click', function (event) { event.preventDefault(); }); saver.click(); }   // saving the photo is not something to count
       done.order = true;
     }
     doc.querySelector('.float').click();
@@ -1649,17 +2337,26 @@
 
     if (product) {
       equal('opening a design page counts one product view', eventsNamed('view_item').length, 1);
-      equal('the product view carries the design number and name only', lastEvent('view_item'), JSON.stringify({ items: [{ item_id: product.number, item_name: product.name }] }));
+      equal('the product view carries which design it was and its name, nothing else', lastEvent('view_item'), JSON.stringify({ items: [{ item_id: product.id, item_name: product.name }] }));
     } else {
       equal('no product view on a page that is not a design', eventsNamed('view_item').length, 0);
     }
 
     var did = await doTrackedActions();
     var clicks = eventsNamed('whatsapp_click');
+    // On a design's page both buttons order that design. The size is noted only for a design that comes in sizes.
+    var about = function (placement) {
+      var details = { placement: placement };
+      if (product) {
+        details.item_id = product.id;
+        if (product.sized) details.size = 'king';
+      }
+      return JSON.stringify(details);
+    };
     if (did.order) {
-      equal('the order button: one WhatsApp click with the design and size', JSON.stringify(clicks[0]), JSON.stringify({ placement: 'product-page', item_id: product.number, size: 'king' }));
+      equal('the order button: one WhatsApp click with the design' + (product.sized ? ' and size' : ''), JSON.stringify(clicks[0]), about('product-page'));
     }
-    equal('the floating button: a WhatsApp click that says where it was', JSON.stringify(clicks[clicks.length - 1]), JSON.stringify({ placement: 'floating-button' }));
+    equal('the floating button: a WhatsApp click that says where it was' + (product ? ', and which design its page was showing' : ''), JSON.stringify(clicks[clicks.length - 1]), about('floating-button'));
     equal('WhatsApp clicks counted', clicks.length, did.order ? 2 : 1);
     if (did.map) equal('the map link counts as a click to another website', lastEvent('outbound_click'), JSON.stringify({ link_domain: 'www.google.com' }));
     else equal('a link inside the site is not counted as leaving', eventsNamed('outbound_click').length, 0);
@@ -1705,7 +2402,8 @@
     var beforeIt = slot.previousElementSibling;
     var afterIt = slot.nextElementSibling;
     info('adSitsBetween', describe(beforeIt).slice(0, 60) + '  <ad>  ' + describe(afterIt).slice(0, 60));
-    check('it sits between two sections of the page, not inside one', !!beforeIt && !!afterIt && /SECTION|DIV|FIGURE/.test(beforeIt.tagName) && slot.parentElement.matches('main, article'));
+    // On a guide the placement follows the whole article, so the part before it may be the article itself.
+    check('it sits between two sections of the page, not inside one', !!beforeIt && !!afterIt && /^(SECTION|DIV|FIGURE|ARTICLE)$/.test(beforeIt.tagName) && /^(SECTION|DIV|ARTICLE)$/.test(afterIt.tagName) && slot.parentElement.matches('main, article'));
     check('it is below the first screen', slot.getBoundingClientRect().top + window.scrollY > innerHeight, Math.round(slot.getBoundingClientRect().top + window.scrollY));
     check('it is no wider than the page', slot.getBoundingClientRect().right <= innerWidth && slot.getBoundingClientRect().left >= 0);
     check('space is kept for it, so the page does not jump when it fills', unit.getBoundingClientRect().height >= 250, Math.round(unit.getBoundingClientRect().height));
@@ -1937,13 +2635,19 @@
       check('the test "' + test + '" exists', false);
       return finish();
     }
-    var result;
-    try { result = chosen(); } catch (error) { result = Promise.reject(error); }
-    Promise.resolve(result).then(function (value) {
-      if (value !== MOVING) finish();
-    }, function (error) {
-      check('the test ran to its end', false, String((error && error.stack) || error));
-      finish();
+    // A page opens with a short movement (the heading and the first lines arrive in turn). A visitor
+    // reads and presses things once that is over, so every test starts from the page at rest.
+    var began = Date.now();
+    settled(3000).then(function (rest) {
+      arrival = { rest: rest, ms: Date.now() - began };
+      var result;
+      try { result = chosen(); } catch (error) { result = Promise.reject(error); }
+      Promise.resolve(result).then(function (value) {
+        if (value !== MOVING) finish();
+      }, function (error) {
+        check('the test ran to its end', false, String((error && error.stack) || error));
+        finish();
+      });
     });
   }
 

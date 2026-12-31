@@ -1,4 +1,5 @@
 # Every page, picture, style and script may be read by search engines.
-# The sitemap line is added by the build once the web address is set in site.config.json.
 User-agent: *
 Allow: /
+
+Sitemap: https://aliabdullah1999.github.io/mz-site/sitemap.xml

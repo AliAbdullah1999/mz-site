@@ -1,7 +1,7 @@
 <#
   Makes the web copies of every photograph.
 
-  Put original photographs in src\photos, then run images.bat. For each photo
+  Put original photographs in src\photos, then run tools\images.ps1. For each photo
   this writes lighter copies at several widths into src\static\images, as JPEG
   and (when Chrome or Edge is installed) as WebP, which is smaller. The build
   then picks the right copy for each screen.
@@ -43,6 +43,16 @@ $special = @{
   'logo'             = @{ Crop = @(1, 0, 197, 197); Widths = @(144); JpegOnly = $true }
   'favicon'          = @{ Copy = $true }
   'apple-touch-icon' = @{ Copy = $true }
+  # Design photos with a line of advertising text along the bottom edge: Crop leaves that line out.
+  #   Preview = the part used for the link preview (see below): beside and under the shop sign on the wall.
+  'pc-03-bed'        = @{ Crop = @(0, 0, 1152, 728); Preview = @(336, 300, 816, 428) }
+  'pc-04-bed'        = @{ Crop = @(0, 0, 1152, 728); Preview = @(336, 300, 816, 428) }
+  'pc-05-bed'        = @{ Crop = @(0, 0, 1152, 728); Preview = @(336, 300, 816, 428) }
+  'pc-06-bed'        = @{ Crop = @(0, 0, 1152, 728); Preview = @(336, 300, 816, 428) }
+  'pc-07-bed'        = @{ Preview = @(77, 300, 1075, 564) }
+  'pc-08-bed'        = @{ Preview = @(77, 300, 1075, 564) }
+  # The sign hangs lower in this photo than in the others.
+  'sp-01-bed'        = @{ Preview = @(127, 360, 1345, 706) }
 }
 $standardWidths = @(400, 600, 800, 1200)
 
@@ -144,12 +154,31 @@ foreach ($preview in $previews) {
   $image.Dispose()
 }
 
-# A link preview for every photo that ends in "-bed": the middle band of the photo.
+# A link preview for every photo that ends in "-bed". This is the picture WhatsApp shows in the chat
+# when a customer sends an order, so it should show the bedsheet and nothing else.
+#   An upright photo gives its middle band.
+#   A wide photo gives its lower part, where the bed is: the shop sign on the wall is left out.
+#   A photo with its own Preview rule (see $special) gives exactly that part.
 foreach ($file in Get-ChildItem $photos -File | Where-Object { $_.BaseName -match '-bed$' }) {
+  $base = $file.BaseName
+  $rule = if ($special.ContainsKey($base)) { $special[$base] } else { @{} }
   $image = Get-Photo $file.FullName
-  $bandHeight = [int][Math]::Round($image.Width / 1.905)
-  $top = [int][Math]::Round(($image.Height - $bandHeight) * 0.42)
-  Add-Variant ('og-' + ($file.BaseName -replace '-bed$', '')) $file.BaseName $image ([int[]]@(0, $top, $image.Width, $bandHeight)) $image.Width $true
+  $area = if ($rule.Crop) { [int[]]$rule.Crop } else { [int[]]@(0, 0, $image.Width, $image.Height) }
+  if ($rule.Preview) {
+    $part = [int[]]$rule.Preview
+  }
+  elseif ($area[2] -gt $area[3]) {
+    $bandHeight = [int][Math]::Round([Math]::Min($area[3] * 0.72, $area[2] / 1.905))
+    $bandWidth = [int][Math]::Round($bandHeight * 1.905)
+    $part = [int[]]@(($area[0] + [int][Math]::Floor(($area[2] - $bandWidth) / 2)), ($area[1] + $area[3] - $bandHeight), $bandWidth, $bandHeight)
+  }
+  else {
+    $bandHeight = [int][Math]::Round($area[2] / 1.905)
+    $top = [int][Math]::Round(($area[3] - $bandHeight) * 0.42)
+    $part = [int[]]@($area[0], ($area[1] + $top), $area[2], $bandHeight)
+  }
+  # Never wider than 1200: larger files only make the preview slower to appear.
+  Add-Variant ('og-' + ($base -replace '-bed$', '')) $base $image $part ([Math]::Min(1200, $part[2])) $true
   $image.Dispose()
 }
 

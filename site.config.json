@@ -1,10 +1,11 @@
 {
-  "_readme": "Settings for the whole website. Change a value, save the file, then run build.bat. Each setting is explained in README.md under 'Settings'. None of these values is a secret.",
+  "_readme": "Settings for the whole website. Change a value, save the file, then build the site again with tools\\build.ps1. Each setting is explained in README.md under 'Settings'. None of these values is a secret.",
 
-  "siteUrl": "",
+  "siteUrl": "https://aliabdullah1999.github.io/mz-site",
 
   "siteName": "MZ Bedding Store",
   "slogan": "Sleep in Elegance.",
+  "designedBy": "ShaoorSoft Solutions",
 
   "business": {
     "legalName": "",

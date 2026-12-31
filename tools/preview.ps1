@@ -4,7 +4,8 @@
   It sends the same security headers the live site will send (it reads them
   from public\_headers), so a page that works here works online too.
 
-  Start it with preview.bat. Stop it with Ctrl+C or by closing the window.
+  Start it with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\preview.ps1
+  Stop it with Ctrl+C or by closing the window.
   It only listens on this computer: nobody else on the network can reach it.
 #>
 param(
@@ -24,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $Root) { $Root = Join-Path (Split-Path -Parent $PSScriptRoot) 'public' }
 if (-not (Test-Path $Root -PathType Container)) {
-  Write-Host "Nothing to show yet: the folder $Root does not exist. Run build.bat first." -ForegroundColor Yellow
+  Write-Host "Nothing to show yet: the folder $Root does not exist. Run tools\build.ps1 first." -ForegroundColor Yellow
   exit 1
 }
 $Root = (Resolve-Path $Root).Path.TrimEnd('\')

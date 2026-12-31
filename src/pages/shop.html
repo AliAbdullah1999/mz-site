@@ -1,38 +1,96 @@
 <!--
 path: /shop/
 title: Shop Printed Bedsheet Sets in Pakistan | MZ Bedding Store
-description: Browse four printed bedsheet designs in Single, Double, King and Super King. See the bedsheet size guide and printed mattress covers, then order on WhatsApp.
+description: Printed bedsheets with prices: pure cotton and Gultex doubles, cotton satin sets and single pairs. See every design, pick one and order it on WhatsApp.
 nav: shop
 crumb: Shop
-image: og-design-1050.jpg
-image_alt: Sage Green Floral printed bedsheet set shown on a bed
+image: og-pc-03.jpg
+image_alt: Forest Meadow bedsheet shown on a bed: white wildflowers on a forest green ground
+banner: ss-04-bed
 -->
-    <section class="pagehero dark">
+    <!-- The photograph behind the heading is named by "banner" in the note above. -->
+    <section class="pagehero pagehero--photo dark">
+{{{banner_picture}}}
       <div class="wrap">
-        <p class="eyebrow">The Collection</p>
-        <h1>Discover Your <em>Perfect Design.</em></h1>
+        <h1>Discover Your Perfect Design.</h1>
         <p class="pagehero__text">Explore our collection of beautiful printed bedsheet sets.</p>
+        <p class="pagehero__sub">{{count_designs}} designs in {{count_ranges}} ranges. Every design has its price, and one message orders it.</p>
         <nav class="pagehero__jump" aria-label="On this page">
-          <a class="link" href="#designs">Bedsheet Sets</a>
-          <a class="link" href="#sizes">Size Guide</a>
-          <a class="link" href="#covers">Mattress Covers</a>
+          <a class="link" href="#designs">All designs</a>
+          <a class="link" href="#sizes">Size guide</a>
+          <a class="link" href="#covers">Mattress covers</a>
         </nav>
       </div>
     </section>
 
-    <!-- All designs -->
-    <section class="section" id="designs">
-      <div class="wrap">
-        <div class="head">
-          <p class="eyebrow">Printed Bedsheet Sets</p>
-          <h2>Four designs, <em>four sizes.</em></h2>
-          <p>Choose a size on any design to see what is in the pack, then order it on WhatsApp.</p>
+    <!-- The shop. The ranges are listed on the left, each with its price; choosing one shows its designs
+         on the right. Above the designs: a search box and three filters (colour, bed size, price).
+         Under them: the pages, twelve designs to a page. On a phone the list of ranges becomes the
+         "Range" box beside the filters.
+         Ranges, prices, colours and designs all come from src/data/shop.json. -->
+    <div class="shopfloor" id="designs">
+      <div class="wrap shopfloor__layout">
+        <nav class="shopnav" aria-label="Ranges">
+          <h2 class="shopnav__title">Ranges</h2>
+          <ul class="shopnav__list">
+{{{range_nav}}}
+          </ul>
+        </nav>
+
+        <div class="shopfloor__results">
+          <!-- The search looks through each design's name, its colours, its range and its price. -->
+          <div class="shoptools js-only" role="search" aria-label="Find a design">
+            <div class="field shoptools__search">
+              <label class="visually-hidden" for="shop-search">Search the designs</label>
+              <input type="search" id="shop-search" placeholder="Search by name or colour" autocomplete="off" enterkeyhint="search">
+            </div>
+            <div class="field shoptools__range">
+              <label class="visually-hidden" for="range-pick">Range</label>
+              <select id="range-pick">
+{{{range_options}}}
+              </select>
+            </div>
+            <button type="button" class="btn btn--line btn--sm shoptools__more" id="shop-more" aria-expanded="false" aria-controls="shop-filters">Filters</button>
+            <div class="shoptools__filters" id="shop-filters" hidden>
+              <div class="field">
+                <label class="visually-hidden" for="filter-colour">Colour</label>
+                <select id="filter-colour">
+{{{colour_options}}}
+                </select>
+              </div>
+              <div class="field">
+                <label class="visually-hidden" for="filter-bed">Bed size</label>
+                <select id="filter-bed">
+{{{bed_options}}}
+                </select>
+              </div>
+              <div class="field">
+                <label class="visually-hidden" for="filter-price">Price</label>
+                <select id="filter-price">
+{{{price_options}}}
+                </select>
+              </div>
+            </div>
+            <p class="shoptools__status" id="shop-status" role="status"></p>
+            <button type="button" class="shoptools__clear" id="shop-clear" hidden>Clear search and filters</button>
+          </div>
+
+{{{range_sections}}}
+
+          <div class="shopfloor__empty" id="shop-empty" hidden>
+            <p class="shopfloor__empty-text" id="shop-empty-text"></p>
+            <p class="shopfloor__empty-actions">
+              <button type="button" class="btn btn--line btn--sm" id="shop-every-range">Look in every range</button>
+              <button type="button" class="btn btn--line btn--sm" id="shop-start-again">Clear search and filters</button>
+            </p>
+            <p>Looking for something else? <a href="{{wa_stock}}" target="_blank" rel="noopener" data-wa="shop-search">Ask what is in the shop</a>.</p>
+          </div>
+
+          <!-- Twelve designs to a page. js/site.js writes the page buttons in here. -->
+          <nav class="pager js-only" id="shop-pages" aria-label="Pages of designs" hidden></nav>
         </div>
-        <ul class="products products--shop">
-{{{cards_shop}}}
-        </ul>
       </div>
-    </section>
+    </div>
 
     <!-- Optional advertisement. Stays empty and hidden unless ads are switched on in site.config.json. -->
     <aside class="ad-slot" data-ad="shop-after-collection" aria-label="Advertisement" hidden>
@@ -43,9 +101,8 @@ image_alt: Sage Green Floral printed bedsheet set shown on a bed
     <section class="section section--white" id="sizes">
       <div class="wrap">
         <div class="head">
-          <p class="eyebrow">Bedsheet Size Guide</p>
-          <h2>Find the size <em>that fits.</em></h2>
-          <p>These are the flat sheet sizes printed on the pack, drawn to scale. Measure your mattress, then pick the sheet that is wider.</p>
+          <h2>Find the size that fits.</h2>
+          <p>The printed sets come in four sizes. These are the flat sheet sizes printed on the pack, drawn to scale. Measure your mattress, then pick the sheet that is wider.</p>
         </div>
         <ul class="sizes">
 {{{size_grid}}}
@@ -58,10 +115,9 @@ image_alt: Sage Green Floral printed bedsheet set shown on a bed
     <section class="section" id="covers">
       <div class="wrap covers-layout">
         <div class="covers-layout__intro">
-          <p class="eyebrow">Also in the Shop</p>
-          <h2>Printed mattress <em>covers.</em></h2>
+          <h2>Printed mattress covers.</h2>
           <p>Four printed designs. Tap a cover to ask us about it on WhatsApp, and we will tell you the sizes and prices we have.</p>
-          <a class="link" href="{{wa_stock}}" target="_blank" rel="noopener" data-wa="mattress-covers">Ask What Is in the Shop <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="link" href="{{wa_stock}}" target="_blank" rel="noopener" data-wa="mattress-covers">Ask what is in the shop</a>
         </div>
         <ul class="covers">
 {{{cover_grid}}}

@@ -25,7 +25,12 @@
         </div>
       </div>
       <div class="site-footer__bottom">
-        <p>© {{year}} {{site_name}}</p>
+        <div class="site-footer__owner">
+          <p>© {{year}} {{site_name}}</p>
+{{#if credit_name}}
+          <p>Designed by {{credit_name}}</p>
+{{/if}}
+        </div>
         <ul class="site-footer__legal">
           <li><a href="{{root}}privacy-policy/">Privacy Policy</a></li>
           <li><a href="{{root}}terms/">Terms</a></li>
