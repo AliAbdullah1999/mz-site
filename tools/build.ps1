@@ -11,7 +11,7 @@
   Run it with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
   It never changes anything outside "public" and the manifest.
 
-  The three settings below are only used by the automated checks.
+  The settings below are only needed by the automated checks (tools\test.ps1).
 #>
 param(
   [string]$SiteUrl,
@@ -156,7 +156,7 @@ $configPath = if ($ConfigFile) { $ConfigFile } else { Join-Path $project 'site.c
 try { $config = (Read-Text $configPath) | ConvertFrom-Json }
 catch { Stop-Build "site.config.json could not be read. Check for a missing comma or quote. ($($_.Exception.Message))" }
 
-# Optional overrides: a .env file beside site.config.json, or environment variables (see .env.example).
+# Optional overrides: a .env file beside site.config.json, or environment variables (see "Settings" in README.md).
 $overrides = @{}
 $envFile = Join-Path $project '.env'
 if (-not $ConfigFile -and (Test-Path $envFile)) {
@@ -760,7 +760,9 @@ function Get-BusinessNode {
 
 # ---------------------------------------------------------------- output folder
 
-# Only files this build wrote last time are removed. Anything else in "public" is left alone and reported.
+# The files the last build's manifest lists are removed, then the folders left empty. That manifest lists
+# every file that was in "public" when the build ended, so a file put there by hand survives the next build
+# and is removed by the one after it.
 if (Test-Path $Out) {
   if (Test-Path $manifestPath) {
     try {
@@ -1294,11 +1296,13 @@ $headers = @"
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
 
-# Styles, scripts and fonts are requested with a version in the address, so they can be kept for a year.
+# Styles and scripts are requested with a version in the address, so they can be kept for a year.
 /css/*
   Cache-Control: public, max-age=31536000, immutable
 /js/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Fonts are kept for a year as well. If you replace a font, give the new one a new file name.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

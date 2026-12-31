@@ -2,12 +2,12 @@
   Tests the website in a real browser (Google Chrome or Microsoft Edge; no window is shown).
 
   What it does
-    1. Builds temporary copies of the site: as it is today, with Google Analytics on, with
-       Tag Manager on, with advertising on, with an AdSense account connected but ads off,
-       and with everything on (web address, Analytics, advertising, prices).
-    2. Shows every page of those copies at phone, tablet and desktop width, presses the
-       buttons, fills in the order form, makes privacy choices, tries hostile input, and
-       writes down what happened.
+    1. Builds temporary copies of the site: with nothing optional switched on, with Google
+       Analytics on, with Tag Manager on, with advertising on, with an AdSense account
+       connected but ads off, and with everything on (web address, Analytics, advertising, prices).
+    2. Shows their pages at phone, tablet and desktop width (every page of the first copy at
+       all three), presses the buttons, fills in the order form, makes privacy choices, tries
+       hostile input, and writes down what happened.
     3. Measures how fast the main pages load on a slow phone connection.
 
   Safe by design
@@ -24,7 +24,7 @@ param(
   [string]$Only = '',      # test only these copies, for example:  -Only plain,ga
   [switch]$SkipSpeed,      # leave out the loading-speed measurements
   [switch]$KeepFiles,      # do not delete the temporary folder afterwards
-  [string]$Report = '',
+  [string]$Report = '',    # where the report is saved (default: docs\test-report.txt)
   [string]$Tests = '',     # run only these kinds of test, for example:  -Tests form,menu
   [int]$Limit = 0          # run at most this many browser tests per copy (for a quick try-out)
 )
@@ -34,7 +34,10 @@ Add-Type -AssemblyName System.Web.Extensions
 
 $tools = $PSScriptRoot
 $project = Split-Path -Parent $tools
+# Without -Report the report goes to docs\test-report.txt. A bare file name, or any path that does not
+# start at a drive, counts from the folder the command was typed in.
 if (-not $Report) { $Report = Join-Path $project 'docs\test-report.txt' }
+else { $Report = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Report) }
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $json = New-Object System.Web.Script.Serialization.JavaScriptSerializer
 $json.MaxJsonLength = [int]::MaxValue
@@ -55,7 +58,7 @@ $GOOGLE_URLS = @{
 }
 
 $variants = @(
-  @{ Name = 'plain';   Flags = 'plain';                     About = 'the site as it is today: nothing optional switched on' },
+  @{ Name = 'plain';   Flags = 'plain';                     About = 'nothing optional switched on, and no web address' },
   @{ Name = 'ga';      Flags = 'ga';                        About = 'Google Analytics switched on' },
   @{ Name = 'gtm';     Flags = 'gtm';                       About = 'Google Tag Manager switched on' },
   @{ Name = 'ads';     Flags = 'ads';                       About = 'advertising switched on' },
@@ -931,7 +934,7 @@ try {
     Stop-One $server.Process
 
     if ($variant.Name -eq 'plain') {
-      # The same copy again, served exactly as a web host would: no test scripts added, framing refused.
+      # The same copy again, served as a host that reads _headers would serve it: no test scripts added, framing refused.
       $strict = Start-TestServer $build.Public $false
       Test-ServerAnswers $variant $strict.Port $build.Public
       $chrome = Start-TestBrowser 'strict'
@@ -1067,7 +1070,7 @@ foreach ($group in ($rows | Group-Object Test | Sort-Object Name)) {
 }
 
 $folder = Split-Path -Parent $Report
-if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Force $folder | Out-Null }
+if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Force $folder | Out-Null }
 Write-Utf8 $Report (($lines -join "`r`n") + "`r`n")
 
 if (-not $KeepFiles) {

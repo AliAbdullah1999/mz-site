@@ -30,9 +30,15 @@ Useful options:
 
 - Preview: `-Port 8081` uses another port, `-NoBrowser` does not open the browser.
 - Photos: `-Force` makes every copy again, also for photos that already have copies.
-- Test: `-Only plain` tests one copy of the site, `-Tests shop-order,nojs` runs only those kinds of test, `-SkipSpeed` leaves out the loading-speed measurement, `-Report <file>` chooses where the report is written.
+- Test: `-Only plain` tests one copy of the site, `-Tests shop-order,nojs` runs only those kinds of browser test, `-SkipSpeed` leaves out the loading-speed measurement, `-Report <file>` chooses where the report is written. Every run writes over the report, a shortened run too, so give a shortened run a report file of its own.
 
-The preview only shows what the last build wrote. If a change does not appear, build again and refresh the page.
+When the build finds a mistake it prints `BUILD STOPPED:` with the reason and writes nothing more. That can leave `public\` incomplete, because the old pages are removed before the new ones are written, so correct the mistake and build again before looking at the preview, checking or committing.
+
+The preview only shows what the last build wrote. If a change does not appear, build again and refresh the page. Three more things about it:
+
+- It answers on this computer only. A phone on the same Wi-Fi cannot open it.
+- It reads the security headers once, when it starts. After a change to the Google settings, stop it and start it again.
+- While the web address has a folder in it, as `https://name.github.io/mz-site` has, the "page not found" page comes up without its styles, because its links start with that folder. Judge that page on the live site.
 
 ## Where things are
 
@@ -116,22 +122,24 @@ The number the messages go to is `business.whatsapp` in `site.config.json`. The 
 ### Add an article
 
 1. Copy one of the files in `src\blog\` and rename it. The file name becomes the address: `my-new-guide.html` is published at `/blog/my-new-guide/`. Use small letters, digits and dashes.
-2. Fill in the note at the top of the file:
+2. Fill in the note at the top of the file. Every line not marked optional is required:
 
    | Line | Meaning |
    | --- | --- |
    | `title` | The heading of the article. |
-   | `description` | One or two sentences for search engines, 120 to 160 characters. |
+   | `description` | One or two sentences for search engines, 120 to 160 characters. The check fails fewer than 70 or more than 170. |
    | `excerpt` | The sentence shown under the title on the blog page. |
    | `published` | The date, as `2027-01-15`. Articles are listed newest first. |
    | `image`, `image_alt` | The photograph for the article, by its name without width or ending (for example `design-1050-bed`), and a description of it. |
    | `order` | Optional. Decides the order of articles with the same date: the smaller number comes first. |
    | `updated` | Optional. The date of the last change. |
    | `related` | Optional. Ids of designs to show at the end, separated by commas. Without it the first four of `featured` are shown. |
-   | `crumb`, `seo_title` | Optional. A shorter name for the trail of links above the heading, and a different title for search engines. |
+   | `crumb`, `seo_title` | Optional. A shorter name for the trail of links above the heading, and a different title for search engines. The build adds the shop's name to the end of `title`, and the check fails a title of more than 70 characters in all, so a long title needs a shorter `seo_title`. |
 
-3. Write the text under the note in plain HTML: `<p>`, `<h2>`, `<ul>`. A picture inside the text is written as `{{picture file-name | what the picture shows}}`.
-4. Build.
+3. Write the text under the note in plain HTML: `<p>`, `<h2>`, `<ul>`. Do not write an `<h1>`: the build makes the heading from `title`, so the text starts at `<h2>`. A picture inside the text is written as `{{picture file-name | what the picture shows}}`.
+4. Build, look at the preview, check.
+
+The build puts the article on the blog page, on the home page while it is one of the three newest, under other articles and in the sitemap. The three rules under [Change the text of a page](#change-the-text-of-a-page) hold for an article too.
 
 ### Change the text of a page
 
@@ -142,12 +150,27 @@ Other lines a page note can have:
 | Line | Meaning |
 | --- | --- |
 | `nav` | The menu entry the page belongs to, which is then marked in the menu: `home`, `shop`, `blog`, `contact` or `none`. |
-| `crumb` | The page's name in the trail of links above the heading. |
+| `crumb` | The page's name in the copy of the trail of links that search engines are given. The trail a visitor sees above the heading is typed in the page itself, and its last item must say the same words. |
 | `image`, `image_alt` | The picture shown when the page is shared, a file in `src\static\images\` such as `og-home.jpg`. |
 | `banner` | The photograph behind the page heading, by its name without width or ending (for example `ss-04-bed`). The page must contain `{{{banner_picture}}}` where the photograph goes. |
+| `schema: business` | Gives search engines the shop's details with the page. Only the contact page uses it. |
 | `index: false` | Asks search engines not to list the page and keeps it out of the sitemap. The "page not found" page uses it. |
 
-Pages are written in HTML with four additions: `{{name}}` puts in a value, `{{{name}}}` puts in a value that is itself HTML, `{{> name}}` puts in the file `src\partials\name.html`, and `{{#if name}} ... {{else}} ... {{/if}}` shows one of two parts. An "if" cannot sit inside another "if". The build stops with a message when a page uses a name that does not exist.
+Pages are written in HTML with five additions: `{{name}}` puts in a value, `{{{name}}}` puts in a value that is itself HTML, `{{> name}}` puts in the file `src\partials\name.html`, `{{#if name}} ... {{else}} ... {{/if}}` shows one of two parts, and `{{picture file-name | what the picture shows}}` puts in a photograph. An "if" cannot sit inside another "if". The build stops with a message when a page uses a name that does not exist.
+
+Three rules hold in a page and in an article:
+
+- A link to another page of the site starts with `{{root}}`, as in `{{root}}shop/`, and never with `/`. The link to the home page is `{{home}}`. The site may live in a folder of its host, and the check fails a link that leaves that folder.
+- A link to another website passes the check only when its host is on the list `$allowedHosts` in `tools\check.ps1`.
+- The browser tests know the four menu links and the main headings of the home, shop and contact pages word for word. After changing one of those, change it in `tools\tests\probe.js` and `tools\tests\runner.js` as well.
+
+### Add a page
+
+1. Copy `src\pages\disclaimer.html`, a plain page of text, to a new file in `src\pages\`. A file whose name starts with `_` is skipped.
+2. In the note at the top set `path`, which is the page's address, such as `/about/`: small letters, digits and dashes, with a slash at each end. Set `title` and `description` too, both different from every other page's. The shop's name is not added to the title of a page, so write it in.
+3. Change `crumb` in the note, and the last item of the trail of links in the page, to the page's name.
+4. Link to the page. The check fails a page that cannot be reached by links from the home page. The "Explore" list in `src\partials\footer.html` is the easy place. A fifth link in the menu, or in the list of policies at the bottom, also needs the tests changed, which expect four in each.
+5. Build, look at the preview, check.
 
 ## Settings
 
@@ -192,26 +215,29 @@ Publishing is a push to the `main` branch. `.github\workflows\pages.yml` then up
 1. Build, look at the preview, check.
 2. Commit everything, including `public\` and `build-manifest.json`.
 3. Push to `main`.
+4. On GitHub, under Actions, see that the run named "Publish website" has finished.
 
-In the repository on GitHub, under Settings, Pages, the source must be set to "GitHub Actions". While it is still "Deploy from a branch", GitHub publishes the whole project folder and the site shows "404"; the workflow then publishes the right folder again straight afterwards, but the setting should be changed.
+In the repository on GitHub, under Settings, Pages, the source must be set to "GitHub Actions". While it is still "Deploy from a branch", GitHub publishes the whole project folder after every push, and the address shows "404" or this file in place of the shop. The workflow then publishes the right folder again straight afterwards, but the setting should be changed.
 
 ### The web address
 
 GitHub's free address has the form `https://<account>.github.io/<repository>`. That is an address with a folder, and `siteUrl` must match it exactly, capital letters included.
 
+Search engines look for `robots.txt`, and advertising networks for `ads.txt`, at the top of a host only. At an address with a folder the two files therefore count for nothing until the site has a domain of its own. That is one reason to hand in the sitemap yourself, as listed under [After publishing](#after-publishing).
+
 To move to a domain of your own:
 
-1. In the repository on GitHub, under Settings, Pages, enter the domain, and set the DNS records at the domain's registrar as GitHub describes there.
+1. In the repository on GitHub, under Settings, Pages, enter the domain, and set the DNS records at the domain's registrar as GitHub describes there. No `CNAME` file is needed: GitHub ignores that file for a site published by a workflow, and the check fails if one is put into `public\`.
 2. Change `siteUrl` in `site.config.json` to the new address, for example `https://www.example.com`.
 3. Build, check, commit and push.
 
-Step 2 matters. The sitemap, the link pictures and the address in every order message are written from `siteUrl` at build time, so a site moved without it keeps pointing at the old address.
+Step 2 matters. The sitemap, the page addresses given to search engines, the link pictures, the address in every order message and the links of the "page not found" page are written from `siteUrl` at build time, so a site moved without it keeps pointing at the old address. Do steps 2 and 3 as soon as the domain works.
 
 ### Another host
 
-Any host for plain files will do. On Cloudflare Pages or Netlify, connect the repository, leave the build command empty and give `public` as the folder to publish.
+Any host for plain files will do. On Cloudflare Pages or Netlify, connect the repository, leave the build command empty and give `public` as the folder to publish. Set `siteUrl` to the address the site has there and build before the first push. `.github\workflows\pages.yml` goes on publishing to GitHub Pages at every push until the file is deleted or Pages is switched off in the repository.
 
-The build writes `public\_headers`, a file those two hosts read. It sets the security headers and how long browsers may keep styles, scripts, fonts and pictures. GitHub Pages does not read it: the site works the same there, without those headers. The local preview sends the same headers, so a page that works in the preview works on such a host too.
+The build writes `public\_headers`, a file those two hosts read. It sets the security headers and how long browsers may keep styles, scripts, fonts and pictures. GitHub Pages does not read it: the site works the same there, without those headers. The local preview sends the same headers, apart from the two rules that force https, which cannot work on `localhost`, so a page that works in the preview works on such a host too.
 
 ### After publishing
 
@@ -219,14 +245,17 @@ The tests run on this computer only. These need a look on the live site:
 
 - Open the site on a phone and open one design.
 - Press its order button. WhatsApp should open with the message written, and show the card with the design's photograph.
-- Open an address that does not exist and see that the "page not found" page appears.
+- Open an address that does not exist and see that the "page not found" page appears, with its styles.
 - In Google Search Console, add the site and hand in `sitemap.xml`.
+- If Analytics, Tag Manager or advertising is switched on, say yes on the privacy bar and then look for the visit in Google's own reports. The tests cannot reach Google.
 
 ## Testing
 
 `tools\check.ps1` needs no browser and takes less than a minute. It looks for links that lead nowhere, WhatsApp links that do not go to the shop's number, pages without a title or description, anything loaded from another website, files that should not be public, and a sitemap, `robots.txt`, `ads.txt` or `_headers` that does not match the settings.
 
-`tools\test.ps1` builds six temporary copies of the site: as it is, with Analytics on, with Tag Manager on, with advertising on, with an AdSense account connected but advertisements off, and with everything on. It opens every page of them at phone, tablet and desktop width, presses the buttons, fills in the order form, makes privacy choices and tries hostile input. Then it measures how fast the main pages load on a slow phone connection. The copies use made-up IDs and are deleted at the end, and the test browser can reach this computer only, so nothing is sent to Google, WhatsApp or anyone else.
+`tools\test.ps1` builds six temporary copies of the site: `plain` with nothing optional switched on, `ga` with Analytics on, `gtm` with Tag Manager on, `ads` with advertising on, `account` with an AdSense account connected but advertisements off, and `full` with everything on. It opens their pages at phone, tablet and desktop width: every page of `plain` at all three, every page of `full` at two, chosen pages of the others. It presses the buttons, fills in the order form, makes privacy choices and tries hostile input. Then it measures how fast the main pages load on a slow phone connection. The copies use made-up IDs and are deleted at the end, and the test browser can reach this computer only, so nothing is sent to Google, WhatsApp or anyone else.
+
+The copies are built from `src\` and `site.config.json` as they are at that moment, so the tests need no build first and leave `public\` alone. Only `full` has a web address, a made-up one without a folder. The folder form of the address, which the site has on GitHub's free address, is covered by `tools\check.ps1` and by the look at the live site.
 
 The result is printed and saved in `docs\test-report.txt`. The loading-speed figures are measurements, not checks: they cannot fail the run.
 

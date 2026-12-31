@@ -1,9 +1,8 @@
 # Files Git should leave out of the repository.
 
-# Private settings. Real values never go online; .env.example (no real values) does.
+# Private settings for one computer (see "Settings" in README.md). They never go online.
 .env
 .env.*
-!.env.example
 
 # Anything that looks like a key, password file or certificate
 *.pem

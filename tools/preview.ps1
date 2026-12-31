@@ -1,8 +1,9 @@
 <#
   Shows the built website on this computer at http://localhost:8080/
 
-  It sends the same security headers the live site will send (it reads them
-  from public\_headers), so a page that works here works online too.
+  It sends the security headers written in public\_headers, as a host that reads that
+  file does, apart from the two rules that force https, which cannot work on localhost.
+  So a page that works here works on such a host too.
 
   Start it with:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\preview.ps1
   Stop it with Ctrl+C or by closing the window.
